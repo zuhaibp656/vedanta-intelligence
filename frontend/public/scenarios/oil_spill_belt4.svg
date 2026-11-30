@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="60%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <radialGradient id="oil" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#92400e" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#451a03" stop-opacity="0.92"/>
+      <stop offset="85%" stop-color="#b45309" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#1c1917" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="belt" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="380" fill="url(#bg)"/>
+  <!-- Concrete floor perspective -->
+  <polygon points="0,210 640,210 640,380 0,380" fill="#64748b"/>
+  <line x1="0" y1="210" x2="640" y2="210" stroke="#94a3b8" stroke-width="2"/>
+  <!-- Conveyor Belt #4 structure -->
+  <rect x="40" y="75" width="560" height="58" rx="6" fill="url(#belt)" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="65" y="133" width="24" height="92" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+  <rect x="540" y="133" width="24" height="92" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+  <!-- Hydraulic drive motor + leaking pipe -->
+  <rect x="235" y="135" width="130" height="62" rx="8" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="260" y="150" width="80" height="32" rx="4" fill="#1e3a8a"/>
+  <text x="300" y="170" text-anchor="middle" fill="#e0f2fe" font-family="sans-serif" font-size="11" font-weight="bold">HYD-DRV #4</text>
+  <path d="M365,165 L408,165 L408,215" fill="none" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="408" cy="215" r="7" fill="#f59e0b"/>
+  <!-- Drip line -->
+  <path d="M408,222 L408,262" stroke="#d97706" stroke-width="4" stroke-dasharray="6,4"/>
+  <!-- Glistening Hydraulic Oil Spill Pool -->
+  <ellipse cx="385" cy="295" rx="165" ry="52" fill="url(#oil)"/>
+  <ellipse cx="355" cy="285" rx="68" ry="16" fill="#fbbf24" opacity="0.22"/>
+  <ellipse cx="425" cy="306" rx="42" ry="10" fill="#38bdf8" opacity="0.18"/>
+  <!-- Caution stripe -->
+  <rect x="40" y="62" width="170" height="18" rx="3" fill="#facc15"/>
+  <text x="125" y="75" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="10" font-weight="800">CONVEYOR BELT #4</text>
+  <!-- Camera HUD Overlay -->
+  <rect x="16" y="14" width="198" height="24" rx="12" fill="#0f172a" opacity="0.82"/>
+  <circle cx="30" cy="26" r="4" fill="#ef4444"/>
+  <text x="41" y="30" fill="#ffffff" font-family="sans-serif" font-size="10.5" font-weight="700">CAM • LANJIGARH ZONE A</text>
+  <rect x="488" y="344" width="138" height="22" rx="11" fill="#dc2626" opacity="0.9"/>
+  <text x="557" y="359" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="10" font-weight="700">CLASS-B OIL SPILL</text>
+</svg>

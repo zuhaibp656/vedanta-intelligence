@@ -1,0 +1,21 @@
+{
+  "repository": "OEM Engineering Sketches & Mechanical Reference Library",
+  "oem": "STIHL",
+  "model": "MS 382",
+  "overall_length_with_bar_mm": 920,
+  "powerhead_length_mm": 420,
+  "primary_livery_colors": {"top_cover": "#f97316", "crankcase_body": "#f1f5f9", "handles_brake": "#0f172a", "guide_bar": "#cbd5e1", "bar_accent": "#f97316"},
+  "mechanical_anatomy": [
+    {"part_id": "engine_shroud", "name": "STIHL Orange Cylinder Shroud", "zone": "center_top", "dimensions_mm": "210 x 145 x 130", "description": "Vented polymer top cover over 72.2cc 2-stroke cylinder"},
+    {"part_id": "crankcase_housing", "name": "Magnesium Crankcase & Fuel/Oil Tanks", "zone": "center_lower", "dimensions_mm": "240 x 150 x 120", "description": "Light-grey chassis housing rear 50:1 fuel tank and front Ematic bar-oil tank"},
+    {"part_id": "rear_handle_trigger", "name": "Rear Handle, Throttle Trigger & Interlock", "zone": "rear", "dimensions_mm": "175 x 110", "description": "Ergonomic grip with top palm interlock and bottom throttle trigger"},
+    {"part_id": "master_control_lever", "name": "4-Position Master Control Lever", "zone": "rear_left", "dimensions_mm": "55 x 22", "description": "Single thumb lever controlling Stop (0), Run (I), Warm Start, and Cold Choke"},
+    {"part_id": "decompression_valve", "name": "Decompression Valve Button", "zone": "top_front", "dimensions_mm": "24 dia", "description": "Press-in valve on cylinder head to ease ElastoStart pull force"},
+    {"part_id": "front_handlebar", "name": "Wrap-Around Tubular Front Handlebar", "zone": "top_left_wrap", "dimensions_mm": "230 x 195", "description": "Black vibration-damped aluminum wrap handle for left-hand control"},
+    {"part_id": "quickstop_chain_brake", "name": "QuickStop Front Hand Guard / Chain Brake", "zone": "front_top", "dimensions_mm": "185 x 110", "description": "Push forward to lock saw chain instantly; inertia-triggered on kickback"},
+    {"part_id": "elastostart_housing", "name": "ElastoStart Recoil Starter & Pull Grip", "zone": "left_side", "dimensions_mm": "155 dia", "description": "Shock-absorbing recoil starter rope handle on left side"},
+    {"part_id": "clutch_cover_tensioner", "name": "Sprocket Cover & Side Chain Tensioner", "zone": "right_side", "dimensions_mm": "175 x 115", "description": "Two 19mm bar nuts plus recessed screw to tighten or slacken chain"},
+    {"part_id": "guide_bar_chain", "name": "50cm Rollomatic E Guide Bar & 3/8\" RS Chain", "zone": "front_blade", "dimensions_mm": "500 x 68 x 8", "description": "Laminated steel guide bar with sprocket nose and sharp 3/8\" Rapid Super cutting teeth"},
+    {"part_id": "bucking_spikes", "name": "Dual Metal Bumper / Bucking Spikes", "zone": "front_root", "dimensions_mm": "55 x 45", "description": "Toothed steel pivot claws that anchor saw into timber during felling"}
+  ]
+}

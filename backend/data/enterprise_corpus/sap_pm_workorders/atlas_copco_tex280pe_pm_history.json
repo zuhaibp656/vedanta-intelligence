@@ -1,0 +1,39 @@
+{
+  "repository": "SAP PM (Plant Maintenance) — Equipment Master & Work Order History",
+  "equipment_id": "BRK-OD01-280-07",
+  "oem": "Atlas Copco",
+  "model": "TEX 280PE",
+  "asset_class": "Pneumatic Paving Breaker / Jackhammer",
+  "site_id": "SITE-OD-01",
+  "commissioning_date": "2024-08-14",
+  "operating_hours": 1420,
+  "critical_spare_bom": [
+    {"part_no": "3310-1042-00", "name": "Front Head Latch Retainer Kit", "stock_qty": 6, "bin": "WH-A-14B"},
+    {"part_no": "3310-0891-00", "name": "HAPS Leaf Spring Vibration Damper Pair", "stock_qty": 4, "bin": "WH-A-14C"},
+    {"part_no": "3083-3220-00", "name": "Hex 32x160mm Moil Point Chisel", "stock_qty": 18, "bin": "WH-A-02A"},
+    {"part_no": "3310-1208-00", "name": "Polyurethane Exhaust Muffler Shroud", "stock_qty": 3, "bin": "WH-A-14D"},
+    {"part_no": "8202-5102-05", "name": "CLG-30 In-Line Air Lubricator", "stock_qty": 5, "bin": "WH-B-09A"},
+    {"part_no": "3310-0745-00", "name": "Valve Chest & Piston O-Ring Seal Kit", "stock_qty": 9, "bin": "WH-A-14A"}
+  ],
+  "torque_specs": {
+    "side_bolts_nm": 220,
+    "backhead_cap_nuts_nm": 185,
+    "air_inlet_swivel_nm": 95
+  },
+  "recent_work_orders": [
+    {
+      "wo_id": "WO-2026-0614",
+      "date": "2026-10-18",
+      "symptom": "Weak striking power and sluggish piston return during bauxite crust clearing",
+      "root_cause": "In-line lubricator ran dry; moisture rust fouled main air valve spool",
+      "resolution": "Flushed cylinder with kerosene + ISO VG 32 pneumatic oil, replaced valve chest O-ring kit 3310-0745-00, restored 6.0 bar compressor output"
+    },
+    {
+      "wo_id": "WO-2026-0729",
+      "date": "2026-11-09",
+      "symptom": "Excessive handle vibration felt by Shift B contractor",
+      "root_cause": "Cracked right-side HAPS leaf spring damper after lateral prying",
+      "resolution": "Replaced HAPS leaf spring pair 3310-0891-00, torqued side bolts to 220 Nm, re-briefed operator on no-prying rule"
+    }
+  ]
+}

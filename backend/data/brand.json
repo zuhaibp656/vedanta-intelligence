@@ -1,0 +1,9 @@
+{
+  "app_name": "Vedanta Saathi",
+  "tagline": "Connected Field AI & Lakehouse",
+  "short_name": "Saathi",
+  "accent_color": "#1a73e8",
+  "default_ui_tier": "full",
+  "default_language_mode": "auto_all_languages",
+  "supported_demo_languages": ["Auto-Detect (All)", "English", "Hindi", "Odia", "Assamese", "Bengali", "Marathi", "Tamil", "Telugu"]
+}

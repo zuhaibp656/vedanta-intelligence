@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vedanta Saathi — Connected Field Worker AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Google Neon Spectrum + Crisp Light Surfaces */
+      --g-blue: #4285f4; --g-red: #ea4335; --g-yellow: #fbbc04; --g-green: #34a853; --g-violet: #a142f4;
+      --emerald: #1a73e8; --emerald-soft: #e8f0fe; --emerald-bd: #8ab4f8;
+      --copper: #ea4335; --copper-soft: #fce8e6; --copper-bd: #f6aea9;
+      --indigo: #7c3aed; --indigo-soft: #f3e8ff; --indigo-bd: #c4b5fd;
+      --rose: #e11d48; --rose-soft: #fff1f2; --rose-bd: #fecdd3;
+      --slate: #0f172a; --slate-2: #475569; --slate-3: #94a3b8;
+      --line: #e2e8f0; --bg: #f7f9fc; --white: #ffffff;
+      --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--slate);
+      font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden;
+    }
+
+    .topbar {
+      height: 58px; background: var(--white); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; }
+    .hex-logo {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, #4285f4 0%, #a142f4 55%, #34a853 100%);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12.5px; box-shadow: 0 3px 14px rgba(66,133,244,0.35);
+    }
+
+    .dot-nav { display: flex; align-items: center; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 999px; }
+    .dot-btn {
+      border: none; background: transparent; color: var(--slate-2);
+      height: 28px; min-width: 28px; padding: 0 9px; border-radius: 999px;
+      font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: all 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .dot-btn:hover { color: var(--slate); background: rgba(255,255,255,0.6); }
+    .dot-btn.done { color: var(--emerald); }
+    .dot-btn.active { background: var(--emerald); color: #fff; padding: 0 13px; box-shadow: 0 2px 8px rgba(15,118,110,0.24); }
+
+    .controls { display: flex; align-items: center; gap: 7px; }
+    .btn {
+      border: 1px solid var(--line); background: var(--white); color: var(--slate-2);
+      font-family: inherit; font-size: 11.5px; font-weight: 600; height: 32px; padding: 0 12px;
+      border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.16s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: #f8fafc; color: var(--slate); border-color: #cbd5e1; }
+    .btn:disabled { opacity: 0.3; cursor: default; }
+    .btn-primary { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .btn-primary:hover { background: #115e59; border-color: #115e59; color: #fff; }
+    .btn-copper { background: var(--copper-soft); border-color: var(--copper-bd); color: var(--copper); }
+    .btn-copper:hover { background: #ffedd5; }
+    .btn-playing { background: var(--copper); border-color: var(--copper); color: #fff; }
+
+    .progress-line { height: 2.5px; background: transparent; width: 100%; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4285f4, #34a853, #fbbc04, #ea4335, #a142f4); transition: width 0.1s linear; }
+
+    .stage-wrap {
+      height: calc(100vh - 60px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px 28px; position: relative; overflow: hidden;
+      background:
+        radial-gradient(circle at 82% 22%, rgba(66,133,244,0.13), transparent 42%),
+        radial-gradient(circle at 14% 78%, rgba(52,168,83,0.11), transparent 38%),
+        radial-gradient(circle at 52% 92%, rgba(251,188,4,0.10), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(161,66,244,0.10), transparent 34%),
+        #f7f9fc;
+    }
+    .mining-bg-svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0; opacity: 0.22;
+    }
+    .stage-wrap.arch-fullscreen .mining-bg-svg { display: none; }
+    .slide { position: relative; z-index: 2; }
+    .stage-wrap.arch-fullscreen {
+      padding: 0;
+      align-items: stretch;
+      justify-content: stretch;
+      background: #fafcfb;
+    }
+    .slide {
+      width: 100%; max-width: 1320px; height: 100%; max-height: 736px;
+      background: transparent; border: none; border-radius: 0; box-shadow: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 0; overflow: hidden;
+    }
+    .stage-wrap.arch-fullscreen .slide {
+      max-width: none; max-height: none; height: 100%; width: 100%;
+      border: none; border-radius: 0; box-shadow: none; padding: 0;
+      background: #fafcfb;
+    }
+    .stage-wrap.arch-fullscreen .slide-top,
+    .stage-wrap.arch-fullscreen .slide-bot { display: none; }
+    .stage-wrap.arch-fullscreen .slide-mid { margin: 0; height: 100%; }
+
+    /* Floating Click-to-Expand Popover (Zero Permanent Clutter) */
+    .node-popover {
+      position: fixed; bottom: 52px; right: 28px; width: 390px; z-index: 40;
+      background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--emerald);
+      border-radius: 16px; padding: 14px 16px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
+      animation: slideSpring 0.22s ease both;
+    }
+
+    /* Original Bento-Split Stage for Slides 1-6 (Story Left 62% | Rugged Android Right 38%) */
+    .slide-top { display: none; }
+    .slide-bot { display: none; }
+
+    .slide-mid {
+      flex: 1; display: grid; grid-template-columns: 1.48fr 0.92fr; gap: 28px;
+      align-items: stretch; margin: 0; min-height: 0;
+      animation: slideSpring 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+    }
+    .slide-mid.full-width { grid-template-columns: 1fr; gap: 0; align-items: stretch; }
+    @keyframes slideSpring {
+      from { opacity: 0; transform: translateY(10px) scale(0.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Left Editorial Bento Column */
+    .bento-left {
+      display: flex; flex-direction: column; justify-content: space-between;
+      gap: 16px; padding: 8px 4px;
+    }
+    .hero-panel {
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+      border: 1px solid rgba(66,133,244,0.22); border-radius: 22px;
+      padding: 24px 28px; box-shadow: 0 8px 28px rgba(66,133,244,0.08);
+      position: relative; overflow: hidden;
+    }
+    .hero-panel::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #4285f4, #34a853, #fbbc04, #ea4335, #a142f4);
+    }
+    .eyebrow-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .eyebrow-tag {
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--emerald); background: var(--emerald-soft); border: 1px solid var(--emerald-bd);
+      padding: 4px 11px; border-radius: 8px;
+    }
+    .hero-metric {
+      display: inline-flex; align-items: baseline; gap: 7px;
+      background: var(--copper-soft); border: 1px solid var(--copper-bd);
+      padding: 5px 13px; border-radius: 10px;
+    }
+    .hero-metric b { font-size: 16px; font-weight: 800; color: var(--copper); }
+    .hero-metric span { font-size: 11px; font-weight: 600; color: #7c2d12; }
+    .hero-h1 { font-size: 27px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.22; color: var(--slate); }
+
+    /* Stepped Flow Bento Cards */
+    .flow-deck {
+      background: #ffffff; border: 1px solid #dde4e1; border-radius: 22px;
+      padding: 20px 22px; box-shadow: 0 4px 20px rgba(15,23,42,0.035);
+      display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center;
+    }
+    .bento-footer {
+      background: #0f172a; color: #e2e8f0; border-radius: 16px;
+      padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      font-size: 12.5px; line-height: 1.45;
+    }
+    .bento-footer strong { color: #5eead4; font-weight: 700; }
+
+    /* Right Matte-Graphite Rugged Android Field Device Showcase */
+    .device-stage {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(66,133,244,0.16), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(52,168,83,0.15), transparent 55%),
+        radial-gradient(circle at 75% 20%, rgba(251,188,4,0.12), transparent 45%),
+        rgba(255,255,255,0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(66,133,244,0.22); border-radius: 26px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; position: relative; overflow: hidden;
+      box-shadow: 0 12px 32px rgba(66,133,244,0.09);
+    }
+    .phone {
+      width: 298px; height: 500px;
+      background: #18181b; border-radius: 38px; padding: 10px;
+      box-shadow: 0 26px 56px rgba(15, 23, 42, 0.22), inset 0 0 0 1.5px rgba(255,255,255,0.12);
+      display: flex; flex-direction: column;
+    }
+    .phone-screen {
+      flex: 1; background: #f8fafc; border-radius: 29px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .phone-status {
+      height: 30px; padding: 0 16px; background: #ffffff;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10.5px; font-weight: 700; color: #334155; position: relative;
+    }
+    .phone-cam {
+      width: 10px; height: 10px; border-radius: 50%; background: #18181b;
+      position: absolute; left: 50%; transform: translateX(-50%);
+    }
+    .phone-head {
+      padding: 10px 15px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 800; color: var(--slate);
+    }
+    .phone-body {
+      flex: 1; padding: 14px; display: flex; flex-direction: column; justify-content: center; gap: 11px;
+    }
+    .phone-gesture {
+      height: 18px; background: #ffffff; display: flex; align-items: center; justify-content: center;
+    }
+    .phone-gesture i { width: 88px; height: 4px; border-radius: 99px; background: #cbd5e1; display: block; }
+
+    /* Compact Inline Feature Chips */
+    .pill-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cap-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .cap-prod { font-weight: 500; opacity: 0.78; font-size: 10.5px; }
+    .p-em { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-bd); }
+    .p-co { background: var(--copper-soft); color: var(--copper); border: 1px solid var(--copper-bd); }
+    .p-in { background: var(--indigo-soft); color: var(--indigo); border: 1px solid var(--indigo-bd); }
+    .p-ro { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-bd); }
+
+    .seg { display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 10px; gap: 2px; }
+    .seg button {
+      border: none; background: transparent; color: var(--slate-2); font-family: inherit;
+      font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .seg button.on { background: var(--white); color: var(--emerald); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    .wave { display: inline-flex; align-items: center; gap: 3px; height: 14px; }
+    .wave i { width: 3px; background: var(--emerald); border-radius: 99px; display: inline-block; animation: wv 0.85s infinite ease-in-out; }
+    .wave i:nth-child(2) { animation-delay: 0.14s; }
+    .wave i:nth-child(3) { animation-delay: 0.28s; }
+    .wave i:nth-child(4) { animation-delay: 0.42s; }
+    @keyframes wv { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+
+    @keyframes flowDash { to { stroke-dashoffset: -32; } }
+    .flow-line { stroke-dasharray: 6 6; animation: flowDash 1.35s linear infinite; }
+    .flow-line.hot { stroke-dasharray: 8 5; stroke-width: 2.8; animation: flowDash 0.65s linear infinite; }
+    .svg-node { cursor: pointer; transition: filter 0.18s ease; }
+    .svg-node:hover { filter: drop-shadow(0 6px 14px rgba(15,118,110,0.16)); }
+
+    .expand-drawer {
+      margin-top: 7px; background: #f8fafc; border: 1px solid var(--line);
+      border-left: 4px solid var(--emerald); border-radius: 12px;
+      padding: 9px 15px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px;
+    }
+
+    .slide-bot {
+      padding-top: 12px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0;
+    }
+    .takeaway { font-size: 13px; color: var(--slate-2); }
+    .takeaway strong { color: var(--slate); font-weight: 700; }
+
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; padding: 24px; z-index: 60;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      background: var(--white); border-radius: 22px; max-width: 1080px; width: 100%;
+      max-height: 86vh; overflow-y: auto; padding: 26px 32px; box-shadow: 0 24px 48px rgba(0,0,0,0.18);
+    }
+
+    #print-deck { display: none; }
+    @page { size: landscape; margin: 10mm; }
+    @media print {
+      html, body { height: auto; overflow: visible; background: #fff; }
+      .topbar, .progress-line, .stage-wrap, .backdrop { display: none !important; }
+      #print-deck { display: block !important; }
+      .print-slide {
+        page-break-after: always; break-after: page;
+        border: 1px solid #e2e8f0; border-radius: 18px; padding: 22px 28px;
+        margin-bottom: 16px; background: #fff;
+      }
+      .print-slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="hex-logo">VS</div>
+      <span>Vedanta Saathi</span>
+    </div>
+
+    <nav class="dot-nav" id="dot-nav"></nav>
+
+    <div class="controls">
+      <button class="btn" onclick="openGenArch('gcp')">GenArch</button>
+      <button class="btn btn-copper" onclick="openExportModal()">⬇ Export PDF / Slides</button>
+      <button class="btn btn-primary" id="btn-play" onclick="togglePlay()">Play Story</button>
+      <button class="btn" id="btn-prev" onclick="go(idx - 1)">←</button>
+      <button class="btn" id="btn-next" onclick="go(idx + 1)">→</button>
+    </div>
+  </header>
+
+  <div class="progress-line"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <main class="stage-wrap">
+    <!-- Subtle Animated Mining & Industrial Blueprint Sketch Background (Supply-Chain Style) -->
+    <svg class="mining-bg-svg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="neonLine" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#4285f4"/>
+          <stop offset="35%" stop-color="#34a853"/>
+          <stop offset="70%" stop-color="#fbbc04"/>
+          <stop offset="100%" stop-color="#a142f4"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Terraced Open-Pit Mine Elevation Sketch (Top-Left) -->
+      <g stroke="#4285f4" stroke-width="1.3" fill="none" opacity="0.65">
+        <path d="M -20 180 Q 140 120, 290 175 T 560 150" stroke-dasharray="6 6"/>
+        <path d="M -20 220 Q 160 165, 310 215 T 590 190"/>
+        <path d="M -20 260 Q 180 210, 330 255 T 620 230" stroke-dasharray="4 8"/>
+      </g>
+
+      <!-- Rotating Mine Headframe / Hoist Pulley Tower (Left Bottom) -->
+      <g transform="translate(55, 500)" stroke="#34a853" stroke-width="1.6" fill="none">
+        <path d="M 35 260 L 65 70 L 95 260 M 45 190 L 85 190 M 53 135 L 77 135 M 15 260 L 145 260"/>
+        <path d="M 65 70 L 135 260" stroke-dasharray="4 4"/>
+        <g transform="translate(65, 62)">
+          <circle r="24" stroke="#4285f4" stroke-width="2"/>
+          <g>
+            <line x1="-22" y1="0" x2="22" y2="0"/>
+            <line x1="0" y1="-22" x2="0" y2="22"/>
+            <line x1="-15" y1="-15" x2="15" y2="15"/>
+            <line x1="-15" y1="15" x2="15" y2="-15"/>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Angled Conveyor Belt & Moving Ore Blocks (Bottom Center) -->
+      <g transform="translate(360, 620)" stroke="url(#neonLine)" stroke-width="1.6" fill="none">
+        <line x1="0" y1="110" x2="480" y2="20" stroke-width="2"/>
+        <line x1="0" y1="128" x2="480" y2="38" stroke-dasharray="8 6"/>
+        <circle cx="40" cy="112" r="9"/><circle cx="160" cy="89" r="9"/><circle cx="280" cy="67" r="9"/><circle cx="400" cy="44" r="9"/>
+        <!-- Animated ore packets gliding up the conveyor -->
+        <path id="convPath" d="M 10 100 L 470 14" stroke="none"/>
+        <rect x="-8" y="-8" width="16" height="10" rx="3" fill="#fbbc04" opacity="0.75">
+          <animateMotion dur="7s" repeatCount="indefinite"><mpath href="#convPath"/></animateMotion>
+        </rect>
+        <rect x="-8" y="-8" width="14" height="9" rx="3" fill="#34a853" opacity="0.75">
+          <animateMotion dur="7s" begin="2.3s" repeatCount="indefinite"><mpath href="#convPath"/></animateMotion>
+        </rect>
+        <rect x="-8" y="-8" width="15" height="9" rx="3" fill="#4285f4" opacity="0.75">
+          <animateMotion dur="7s" begin="4.6s" repeatCount="indefinite"><mpath href="#convPath"/></animateMotion>
+        </rect>
+      </g>
+
+      <!-- Animated Haul Dump Truck Gliding Along Mine Road (Bottom Right) -->
+      <g stroke="#ea4335" stroke-width="1.5" fill="none">
+        <path id="truckRoad" d="M 880 755 L 1410 755" stroke="#94a3b8" stroke-dasharray="10 8"/>
+        <g>
+          <path d="M -38 -18 L 10 -18 L 20 -4 L 38 -4 L 38 12 L -38 12 Z" fill="rgba(234,67,53,0.08)"/>
+          <path d="M -34 -18 L -24 -34 L 16 -34 L 8 -18"/>
+          <circle cx="-20" cy="14" r="9" fill="#fff"/><circle cx="20" cy="14" r="9" fill="#fff"/>
+          <animateMotion dur="16s" repeatCount="indefinite"><mpath href="#truckRoad"/></animateMotion>
+        </g>
+      </g>
+
+      <!-- Mine Site GPS Radar Pulse (Top Right) -->
+      <g transform="translate(1280, 130)" fill="none" stroke="#a142f4">
+        <circle r="16" stroke-width="1.5" opacity="0.6">
+          <animate attributeName="r" values="14;72" dur="4s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.7;0" dur="4s" repeatCount="indefinite"/>
+        </circle>
+        <circle r="16" stroke-width="1.5" opacity="0.6">
+          <animate attributeName="r" values="14;72" dur="4s" begin="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.7;0" dur="4s" begin="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle r="5" fill="#4285f4" stroke="none"/>
+      </g>
+    </svg>
+
+    <section class="slide">
+      <div class="slide-top">
+        <div>
+          <div class="kicker" id="sc-kicker"></div>
+          <h1 class="title" id="sc-title"></h1>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val" id="sc-kpi-val"></div>
+          <div class="kpi-lbl" id="sc-kpi-lbl"></div>
+        </div>
+      </div>
+
+      <div class="slide-mid" id="sc-mid"></div>
+
+      <div class="slide-bot">
+        <div class="takeaway" id="sc-takeaway"></div>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          <button class="btn btn-primary" onclick="go(idx < SCENES.length - 1 ? idx + 1 : 0)" id="btn-foot-next">Next →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="print-deck"></div>
+
+  <!-- Export PDF / Slides Modal -->
+  <div class="backdrop" id="export-modal" onclick="this.classList.remove('open')">
+    <div class="modal" style="max-width:520px;" onclick="event.stopPropagation()">
+      <div class="kicker">EXPORT DECK</div>
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;">Download Vedanta Saathi Slides</h2>
+      <p style="font-size:13px;color:var(--slate-2);margin-bottom:18px;line-height:1.5;">
+        Export all 7 slides (including the interactive architecture &amp; story flow) as a crisp 16:9 landscape PDF or offline HTML deck.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-primary" style="height:40px;justify-content:center;" onclick="exportAllSlidesPDF()">
+          📄 Export All 7 Slides as 16:9 PDF
+        </button>
+        <button class="btn" style="height:40px;justify-content:center;" onclick="downloadOfflineHtml()">
+          🌐 Download Standalone HTML Deck (.html)
+        </button>
+        <button class="btn" style="height:36px;justify-content:center;" onclick="document.getElementById('export-modal').classList.remove('open')">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GenArch Blueprints Modal -->
+  <div class="backdrop" id="genarch-modal" onclick="this.classList.remove('open')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div class="seg">
+          <button id="ga-gcp" class="on" onclick="switchGenArch('gcp')">5-Tier GCP Reference</button>
+          <button id="ga-ag" onclick="switchGenArch('agentic')">Agentic Sub-Agents &amp; PyTools</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a id="ga-link" class="btn btn-primary" href="http://go/genarch/view/fd8abfa7-788f-4a69-87bd-cd3a086f6411" target="_blank">Open in GenArch ↗</a>
+          <button class="btn" onclick="document.getElementById('genarch-modal').classList.remove('open')">Close</button>
+        </div>
+      </div>
+      <img id="ga-img" src="../docs/vedanta_gcp_arch_v2.png" alt="GenArch Diagram" style="width:100%;border-radius:14px;border:1px solid var(--line);" />
+    </div>
+  </div>
+
+  <script>
+    var idx = 0; // Starts at Slide 1 (Meet Ramesh), Architecture is Last Page (Slide 7)
+    var playing = false;
+    var timer = null;
+    var elapsed = 0;
+    var STEP_MS = 7200;
+    var rbacRole = 'worker';
+    var selectedNode = null;
+    var activeFlow = 'all';
+    var tickerText = 'Click any card to expand details, or press Simulate Flow to watch the live multi-agent path.';
+    var simTimers = [];
+    var counts = { root: 2, ehs: 1, sop: 2, scada: 1, hr: 1, geo: 1 };
+
+    var NODE_INFO = {
+      ingress: { title: 'Field Ingress + Live GPS / Maps', badge: 'Android App • Photo • 10s Video • Live GPS', color: '#0f766e', text: 'Workers speak, snap a photo, or record a 10-second video with live GPS (or accurate Google Maps mine coordinates in Simulator).' },
+      voicegw: { title: 'All-Language Voice & Video Gateway', badge: 'Gemini Live • Auto Language Switch', color: '#4338ca', text: 'Understands real-world uploaded photos, 10-second videos & natural speech in English, Hindi, Odia, Assamese, and more.' },
+      cache: { title: 'Real-Time Visual Generator → Shared Learning Store', badge: 'Built Live → Reused by Everyone', color: '#c2410c', text: 'Creates custom 2–4s action animations & 3D control highlights on demand, then stores them in shared artifacts so all workers reuse them instantly.' },
+      root: { title: 'Saathi Root Orchestrator', badge: 'Google ADK • Vertex AI', color: '#4338ca', text: 'Combines worker language, real-world photo/video, live GPS/weather & chat memory, then routes tasks in parallel to 5 Specialist Sub-Agents.' },
+      sync: { title: 'Android App & Supervisor Sync', badge: 'Push Alert • Live 3D • Auto Email', color: '#be123c', text: 'Pushes instant Android alerts, launches 3D highlights on the worker phone, and emails geo-tagged incident reports to supervisors.' },
+      ehs: { title: 'Safety & EHS Sub-Agent', badge: 'sap_ehs • enterprise_comms', color: '#be123c', text: 'Understands any real-world hazard photo or 10s video, checks PPE rules, logs SAP EHS tickets & emails Safety Officers.' },
+      sop: { title: 'Equipment & SOP Sub-Agent', badge: 'sop_rag • sap_pm_cmms', color: '#0f766e', text: 'Guides everyday machine buttons/levers, generates live 2–4s micro-GIFs & 3D highlights, and saves them to the shared learning store.' },
+      scada: { title: 'SCADA & Weather Sub-Agent', badge: 'scada_iot • geo_weather', color: '#c2410c', text: 'Combines live plant/mine sensors (pressure, temp, gas) with real-time GPS zone & local weather alerts.' },
+      hr: { title: 'Workforce & Shift Sub-Agent', badge: 'workday_hr_roster', color: '#0f766e', text: 'Checks 3rd-party contractor certifications, identifies skill gaps, and logs digital shift handovers.' },
+      geo: { title: 'Geology & Fleet Sub-Agent', badge: 'geology_lims • mine_logistics', color: '#4338ca', text: 'Gives Senior Managers & Geologists ore-grade assay insights, mine block maps, and haul truck status.' },
+      gcs: { title: 'Cloud Storage + Shared Artifacts', badge: 'Instant Reuse', color: '#0f766e', text: 'Stores uploaded 10s videos, SOP PDFs, and newly generated micro-GIFs & 3D highlights for org-wide reuse.' },
+      bq: { title: 'BigQuery Lakehouse', badge: 'Telemetry & Assays', color: '#c2410c', text: 'Houses mine SCADA telemetry, Google Maps coordinates, weather context, geological assays & skill-gap trends.' },
+      db: { title: 'Operational RBAC Store', badge: 'SQLite / Firestore', color: '#0f766e', text: 'Stores per-user chat history and role-scoped tickets (Worker = own, Supervisor = site, Manager = all sites).' },
+      vai: { title: 'Vertex AI & Cloud Run MCPs', badge: 'Real-World Multimodal AI', color: '#4338ca', text: 'Runs Gemini Live, Gemini Multimodal vision/video understanding, Google ADK, and all 8 Enterprise MCP connectors.' },
+      maps: { title: 'Live GPS & Weather Context', badge: 'Phone GPS / Google Maps', color: '#be123c', text: 'Provides real-time mine location, nearest emergency assembly point, and live local rain/heat/wind conditions.' }
+    };
+
+    function phoneCard(appTitle, statusTxt, statusColor, bodyHtml) {
+      return '<div class="device-stage">' +
+        '<div class="phone">' +
+          '<div class="phone-screen">' +
+            '<div class="phone-status">' +
+              '<span>12:04</span><span class="phone-cam"></span>' +
+              '<span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:6px;height:6px;border-radius:50%;background:#0f766e;display:inline-block;"></i>5G 92%</span>' +
+            '</div>' +
+            '<div class="phone-head"><span>' + appTitle + '</span><span style="font-size:10.5px;padding:3px 9px;border-radius:999px;background:' + statusColor + '18;color:' + statusColor + ';">' + statusTxt + '</span></div>' +
+            '<div class="phone-body">' + bodyHtml + '</div>' +
+            '<div class="phone-gesture"><i></i></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function capRow(list) {
+      return '<div class="pill-row">' + list.map(function(p) {
+        return '<span class="cap-pill p-' + p[2] + '"><span>' + p[0] + '</span><span class="cap-prod">• ' + p[1] + '</span></span>';
+      }).join('') + '</div>';
+    }
+
+    function renderArchitectureCanvas() {
+      var n = selectedNode ? NODE_INFO[selectedNode] : null;
+      var isH = activeFlow === 'hazard';
+      var isS = activeFlow === 'sop';
+      var hot = function(k) {
+        if (selectedNode === k) return true;
+        if (isH && ['ingress','voicegw','root','ehs','scada','sop','sync','bq','gcs','db','maps'].indexOf(k) >= 0) return true;
+        if (isS && ['ingress','voicegw','root','hr','sop','cache','sync','gcs','db'].indexOf(k) >= 0) return true;
+        return false;
+      };
+
+      return '<div style="display:flex;flex-direction:column;height:100%;width:100%;background-color:#fafcfb;background-image:radial-gradient(#d5dce4 1.1px, transparent 1.1px);background-size:22px 22px;">' +
+        /* Slim Airy Top Legend & Simulate Bar (Matches Screenshot) */
+        '<div style="padding:10px 28px;background:rgba(255,255,255,0.92);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex-shrink:0;">' +
+          '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
+            '<span style="font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;background:#f0fdfa;color:#0f766e;padding:5px 12px;border-radius:999px;border:1px solid #99f6e4;">VEDANTA SAATHI • CONNECTED WORKER ARCHITECTURE</span>' +
+            '<div style="display:flex;align-items:center;gap:14px;font-size:11.5px;font-weight:600;color:#475569;">' +
+              '<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#0f766e;margin-right:5px;"></i>Ingress &amp; GPS</span>' +
+              '<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#c2410c;margin-right:5px;"></i>Live Gen &amp; Cache</span>' +
+              '<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4338ca;margin-right:5px;"></i>ADK Root</span>' +
+              '<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#0d9488;margin-right:5px;"></i>5 Sub-Agents</span>' +
+              '<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#be123c;margin-right:5px;"></i>App &amp; HSE Sync</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button class="btn btn-copper" onclick="triggerFlow(\'hazard\')">▶ Simulate Hazard Video</button>' +
+            '<button class="btn btn-primary" onclick="triggerFlow(\'sop\')">▶ Simulate 3D SOP</button>' +
+            '<button class="btn" onclick="triggerFlow(\'all\')">↻ Reset</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* Full-Screen Spacious SVG Architecture Canvas (1360 x 560) */
+        '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:12px 24px;min-height:0;overflow:hidden;">' +
+          '<svg viewBox="0 0 1360 556" style="width:100%;height:100%;max-width:1420px;">' +
+            /* Flowing Curved Lines */
+            '<path id="f-in" d="M 465 96 C 530 96, 545 162, 600 182" fill="none" stroke="' + (hot('ingress') ? '#0f766e' : '#99f6e4') + '" stroke-width="2.4" class="flow-line ' + (hot('ingress') ? 'hot' : '') + '"/>' +
+            '<circle r="4.5" fill="#0f766e"><animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#f-in"/></animateMotion></circle>' +
+
+            '<path id="f-vg" d="M 680 106 L 680 162" fill="none" stroke="' + (hot('voicegw') ? '#4338ca' : '#c7d2fe') + '" stroke-width="2.4" class="flow-line ' + (hot('voicegw') ? 'hot' : '') + '"/>' +
+            '<circle r="4.5" fill="#4338ca"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#f-vg"/></animateMotion></circle>' +
+
+            '<path id="f-ca" d="M 895 96 C 830 96, 815 162, 760 182" fill="none" stroke="' + (hot('cache') ? '#c2410c' : '#fed7aa') + '" stroke-width="2.4" class="flow-line ' + (hot('cache') ? 'hot' : '') + '"/>' +
+            '<circle r="4.5" fill="#c2410c"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#f-ca"/></animateMotion></circle>' +
+
+            '<path id="f-sy" d="M 845 206 L 975 206" fill="none" stroke="' + (hot('sync') ? '#be123c' : '#fecdd3') + '" stroke-width="2.6" class="flow-line ' + (hot('sync') ? 'hot' : '') + '"/>' +
+            '<circle r="4.5" fill="#be123c"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#f-sy"/></animateMotion></circle>' +
+
+            /* Hub -> 5 Sub-Agents */
+            '<path id="fa1" d="M 680 250 C 680 278, 150 264, 150 302" fill="none" stroke="' + (hot('ehs') ? '#be123c' : '#cbd5e1') + '" stroke-width="2" class="flow-line ' + (hot('ehs') ? 'hot' : '') + '"/>' +
+            '<path id="fa2" d="M 680 250 C 680 278, 415 264, 415 302" fill="none" stroke="' + (hot('sop') ? '#0f766e' : '#cbd5e1') + '" stroke-width="2" class="flow-line ' + (hot('sop') ? 'hot' : '') + '"/>' +
+            '<path id="fa3" d="M 680 250 L 680 302" fill="none" stroke="' + (hot('scada') ? '#c2410c' : '#cbd5e1') + '" stroke-width="2" class="flow-line ' + (hot('scada') ? 'hot' : '') + '"/>' +
+            '<path id="fa4" d="M 680 250 C 680 278, 945 264, 945 302" fill="none" stroke="' + (hot('hr') ? '#0f766e' : '#cbd5e1') + '" stroke-width="2" class="flow-line ' + (hot('hr') ? 'hot' : '') + '"/>' +
+            '<path id="fa5" d="M 680 250 C 680 278, 1210 264, 1210 302" fill="none" stroke="' + (hot('geo') ? '#4338ca' : '#cbd5e1') + '" stroke-width="2" class="flow-line ' + (hot('geo') ? 'hot' : '') + '"/>' +
+
+            '<circle r="4" fill="#be123c"><animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#fa1"/></animateMotion></circle>' +
+            '<circle r="4" fill="#0f766e"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#fa2"/></animateMotion></circle>' +
+            '<circle r="4" fill="#c2410c"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#fa3"/></animateMotion></circle>' +
+            '<circle r="4" fill="#0f766e"><animateMotion dur="2.0s" repeatCount="indefinite"><mpath href="#fa4"/></animateMotion></circle>' +
+            '<circle r="4" fill="#4338ca"><animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#fa5"/></animateMotion></circle>' +
+
+            /* 5 Vertical Connectors -> Bottom Backing Layer */
+            '<line x1="150" y1="406" x2="150" y2="458" stroke="#cbd5e1" stroke-width="2" class="flow-line"/>' +
+            '<line x1="415" y1="406" x2="415" y2="458" stroke="#cbd5e1" stroke-width="2" class="flow-line"/>' +
+            '<line x1="680" y1="406" x2="680" y2="458" stroke="#cbd5e1" stroke-width="2" class="flow-line"/>' +
+            '<line x1="945" y1="406" x2="945" y2="458" stroke="#cbd5e1" stroke-width="2" class="flow-line"/>' +
+            '<line x1="1210" y1="406" x2="1210" y2="458" stroke="#cbd5e1" stroke-width="2" class="flow-line"/>' +
+
+            /* ===== ROW 1: 3 TOP PIPELINES ===== */
+            '<g class="svg-node" onclick="pickNode(\'ingress\')">' +
+              '<rect x="20" y="28" width="446" height="84" rx="18" fill="#f0fdfa" stroke="' + (selectedNode === 'ingress' ? '#0f766e' : '#99f6e4') + '" stroke-width="' + (selectedNode === 'ingress' ? '2.5' : '1.6') + '"/>' +
+              '<text x="36" y="21" font-size="10" font-weight="800" fill="#0f766e">FIELD INGRESS • PHOTO / 10S VIDEO + LIVE GPS</text>' +
+              '<rect x="32" y="42" width="128" height="56" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="96" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Android App</text><text x="96" y="84" text-anchor="middle" font-size="10.5" fill="#64748b">Photo • 10s Vid</text>' +
+              '<text x="169" y="74" font-size="13" fill="#0f766e">→</text>' +
+              '<rect x="182" y="42" width="128" height="56" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="246" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">2. GPS + Auth</text><text x="246" y="84" text-anchor="middle" font-size="10.5" fill="#64748b">Maps • RBAC</text>' +
+              '<text x="319" y="74" font-size="13" fill="#0f766e">→</text>' +
+              '<rect x="332" y="42" width="122" height="56" rx="12" fill="#fff" stroke="#0f766e" stroke-width="1.4"/><text x="393" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">3. Cloud Run</text><text x="393" y="84" text-anchor="middle" font-size="10.5" fill="#64748b">Live Gateway</text>' +
+            '</g>' +
+
+            '<g class="svg-node" onclick="pickNode(\'voicegw\')">' +
+              '<rect x="556" y="34" width="248" height="72" rx="16" fill="#fff" stroke="' + (selectedNode === 'voicegw' ? '#4338ca' : '#c7d2fe') + '" stroke-width="' + (selectedNode === 'voicegw' ? '2.5' : '1.6') + '"/>' +
+              '<text x="574" y="62" font-size="13.5" font-weight="700" fill="#0f172a">Voice &amp; Video GW</text>' +
+              '<rect x="732" y="46" width="58" height="20" rx="10" fill="#eef2ff"/><text x="761" y="60" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4338ca">LIVE AI</text>' +
+              '<text x="574" y="84" font-size="11" fill="#475569">All-Language Voice + 10s Video</text>' +
+            '</g>' +
+
+            '<g class="svg-node" onclick="pickNode(\'cache\')">' +
+              '<rect x="894" y="28" width="446" height="84" rx="18" fill="#fff7ed" stroke="' + (selectedNode === 'cache' ? '#c2410c' : '#fed7aa') + '" stroke-width="' + (selectedNode === 'cache' ? '2.5' : '1.6') + '"/>' +
+              '<text x="910" y="21" font-size="10" font-weight="800" fill="#c2410c">REAL-TIME GENERATION → SHARED LEARNING STORE</text>' +
+              '<rect x="906" y="42" width="128" height="56" rx="12" fill="#fff" stroke="#c2410c" stroke-width="1.4"/><text x="970" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c2410c">3. Shared Store</text><text x="970" y="84" text-anchor="middle" font-size="10.5" fill="#64748b">Reuse for All</text>' +
+              '<text x="1043" y="74" font-size="13" fill="#c2410c">←</text>' +
+              '<rect x="1056" y="42" width="128" height="56" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="1120" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">2. On-Fly Gen</text><text x="1120" y="84" text-anchor="middle" font-size="10.5" fill="#64748b">GIF • 3D Guide</text>' +
+              '<text x="1193" y="74" font-size="13" fill="#c2410c">←</text>' +
+              '<rect x="1206" y="42" width="122" height="56" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="1267" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. SOP &amp; Docs</text><text x="1267" y="84" text-anchor="middle" font-size="10.5" fill="#64748b">PDFs • Sketches</text>' +
+            '</g>' +
+
+            /* ===== ROW 2: CENTER HUB + SYNC ===== */
+            '<g class="svg-node" onclick="pickNode(\'root\')">' +
+              '<rect x="515" y="162" width="330" height="88" rx="20" fill="#fff" stroke="' + (selectedNode === 'root' ? '#4338ca' : '#818cf8') + '" stroke-width="2.5"/>' +
+              '<rect x="550" y="150" width="260" height="22" rx="11" fill="#4338ca"/><text x="680" y="165" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">All-Language • Real-World Vision • GPS</text>' +
+              '<rect x="534" y="185" width="44" height="44" rx="13" fill="#4338ca"/><text x="556" y="213" text-anchor="middle" font-size="20" fill="#fff">⚡</text>' +
+              '<text x="592" y="198" font-size="10" font-weight="700" fill="#64748b">GOOGLE ADK • VERTEX AI</text>' +
+              '<text x="592" y="219" font-size="16.5" font-weight="800" fill="#0f172a">Saathi Root Orchestrator</text>' +
+              '<text x="592" y="236" font-size="10.5" fill="#475569">Multimodal Router • Session Memory</text>' +
+              '<rect x="800" y="184" width="32" height="21" rx="10" fill="#eef2ff"/><text x="816" y="199" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4338ca">' + counts.root + 'x</text>' +
+            '</g>' +
+
+            '<g class="svg-node" onclick="pickNode(\'sync\')">' +
+              '<rect x="975" y="172" width="286" height="68" rx="16" fill="#fff1f2" stroke="' + (selectedNode === 'sync' ? '#be123c' : '#fecdd3') + '" stroke-width="' + (selectedNode === 'sync' ? '2.4' : '1.6') + '"/>' +
+              '<text x="995" y="199" font-size="13.5" font-weight="700" fill="#be123c">Android App &amp; HSE Sync</text>' +
+              '<text x="995" y="220" font-size="11" fill="#475569">Push Alert • Live 3D • Geo PDF Email</text>' +
+            '</g>' +
+
+            /* ===== ROW 3: 5 SPECIALIST SUB-AGENTS ===== */
+            '<rect x="20" y="286" width="1320" height="132" rx="20" fill="rgba(240,253,250,0.45)" stroke="#99f6e4" stroke-dasharray="6 5" stroke-width="1.5"/>' +
+            '<text x="36" y="280" font-size="10" font-weight="800" fill="#0f766e">5 DOMAIN SPECIALIST SUB-AGENTS • GOOGLE ADK (CLICK ANY CARD FOR DETAILS)</text>' +
+
+            '<g class="svg-node" onclick="pickNode(\'ehs\')" transform="translate(34,302)"><rect width="232" height="104" rx="15" fill="#fff" stroke="' + (selectedNode === 'ehs' ? '#be123c' : '#e2e8f0') + '" stroke-width="' + (selectedNode === 'ehs' ? '2.4' : '1.4') + '"/><rect width="232" height="4" rx="2" fill="#be123c"/><text x="14" y="30" font-size="13.5" font-weight="700" fill="#0f172a">Safety &amp; EHS Agent</text><rect x="188" y="15" width="30" height="20" rx="10" fill="#fff1f2"/><text x="203" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#be123c">' + counts.ehs + 'x</text><text x="14" y="51" font-size="11" fill="#64748b">Hazard Pic/Vid • Auto-Email</text><rect x="12" y="66" width="208" height="26" rx="8" fill="#fff7ed" stroke="#fed7aa"/><text x="116" y="83" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono" fill="#c2410c">sap_ehs • comms</text></g>' +
+
+            '<g class="svg-node" onclick="pickNode(\'sop\')" transform="translate(299,302)"><rect width="232" height="104" rx="15" fill="#fff" stroke="' + (selectedNode === 'sop' ? '#0f766e' : '#e2e8f0') + '" stroke-width="' + (selectedNode === 'sop' ? '2.4' : '1.4') + '"/><rect width="232" height="4" rx="2" fill="#0f766e"/><text x="14" y="30" font-size="13.5" font-weight="700" fill="#0f172a">Equipment &amp; SOP</text><rect x="188" y="15" width="30" height="20" rx="10" fill="#f0fdfa"/><text x="203" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">' + counts.sop + 'x</text><text x="14" y="51" font-size="11" fill="#64748b">Live GIF &amp; 3D → Shared Cache</text><rect x="12" y="66" width="208" height="26" rx="8" fill="#fff7ed" stroke="#fed7aa"/><text x="116" y="83" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono" fill="#c2410c">sop_rag • sap_pm</text></g>' +
+
+            '<g class="svg-node" onclick="pickNode(\'scada\')" transform="translate(564,302)"><rect width="232" height="104" rx="15" fill="#fff" stroke="' + (selectedNode === 'scada' ? '#c2410c' : '#e2e8f0') + '" stroke-width="' + (selectedNode === 'scada' ? '2.4' : '1.4') + '"/><rect width="232" height="4" rx="2" fill="#c2410c"/><text x="14" y="30" font-size="13.5" font-weight="700" fill="#0f172a">SCADA &amp; Weather</text><rect x="188" y="15" width="30" height="20" rx="10" fill="#fff7ed"/><text x="203" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#c2410c">' + counts.scada + 'x</text><text x="14" y="51" font-size="11" fill="#64748b">Sensors • GPS • Site Rain/Heat</text><rect x="12" y="66" width="208" height="26" rx="8" fill="#fff7ed" stroke="#fed7aa"/><text x="116" y="83" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono" fill="#c2410c">scada • geo_weather</text></g>' +
+
+            '<g class="svg-node" onclick="pickNode(\'hr\')" transform="translate(829,302)"><rect width="232" height="104" rx="15" fill="#fff" stroke="' + (selectedNode === 'hr' ? '#0f766e' : '#e2e8f0') + '" stroke-width="' + (selectedNode === 'hr' ? '2.4' : '1.4') + '"/><rect width="232" height="4" rx="2" fill="#0d9488"/><text x="14" y="30" font-size="13.5" font-weight="700" fill="#0f172a">Workforce &amp; Shift</text><rect x="188" y="15" width="30" height="20" rx="10" fill="#f0fdfa"/><text x="203" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">' + counts.hr + 'x</text><text x="14" y="51" font-size="11" fill="#64748b">Certs • Skill Gaps • Handover</text><rect x="12" y="66" width="208" height="26" rx="8" fill="#fff7ed" stroke="#fed7aa"/><text x="116" y="83" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono" fill="#c2410c">workday_hr_mcp</text></g>' +
+
+            '<g class="svg-node" onclick="pickNode(\'geo\')" transform="translate(1094,302)"><rect width="232" height="104" rx="15" fill="#fff" stroke="' + (selectedNode === 'geo' ? '#4338ca' : '#e2e8f0') + '" stroke-width="' + (selectedNode === 'geo' ? '2.4' : '1.4') + '"/><rect width="232" height="4" rx="2" fill="#4338ca"/><text x="14" y="30" font-size="13.5" font-weight="700" fill="#0f172a">Geology &amp; Fleet</text><rect x="188" y="15" width="30" height="20" rx="10" fill="#eef2ff"/><text x="203" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#4338ca">' + counts.geo + 'x</text><text x="14" y="51" font-size="11" fill="#64748b">Assays • Maps Haulage GPS</text><rect x="12" y="66" width="208" height="26" rx="8" fill="#fff7ed" stroke="#fed7aa"/><text x="116" y="83" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono" fill="#c2410c">lims • logistics</text></g>' +
+
+            /* ===== ROW 4: 5 ALIGNED BACKING GCP & DATA CARDS ===== */
+            '<rect x="20" y="446" width="260" height="94" rx="16" fill="rgba(255,241,242,0.35)" stroke="#fecdd3" stroke-dasharray="5 4"/>' +
+            '<rect x="288" y="446" width="522" height="94" rx="16" fill="rgba(255,247,237,0.45)" stroke="#fed7aa" stroke-dasharray="5 4"/>' +
+            '<rect x="818" y="446" width="522" height="94" rx="16" fill="rgba(238,242,255,0.45)" stroke="#c7d2fe" stroke-dasharray="5 4"/>' +
+
+            '<g class="svg-node" onclick="pickNode(\'maps\')" transform="translate(34,458)"><rect width="232" height="70" rx="14" fill="#fff" stroke="' + (selectedNode === 'maps' ? '#be123c' : '#cbd5e1') + '" stroke-width="' + (selectedNode === 'maps' ? '2.4' : '1.3') + '"/><text x="16" y="30" font-size="13" font-weight="700" fill="#0f172a">Live GPS &amp; Weather</text><text x="16" y="51" font-size="10.5" fill="#64748b">Phone GPS • Google Maps</text></g>' +
+            '<g class="svg-node" onclick="pickNode(\'gcs\')" transform="translate(299,458)"><rect width="232" height="70" rx="14" fill="#fff" stroke="' + (selectedNode === 'gcs' ? '#0f766e' : '#cbd5e1') + '" stroke-width="' + (selectedNode === 'gcs' ? '2.4' : '1.3') + '"/><text x="16" y="30" font-size="13" font-weight="700" fill="#0f172a">Cloud Storage Cache</text><text x="16" y="51" font-size="10.5" fill="#64748b">10s Videos • On-Fly GIFs</text></g>' +
+            '<g class="svg-node" onclick="pickNode(\'bq\')" transform="translate(564,458)"><rect width="232" height="70" rx="14" fill="#fff" stroke="' + (selectedNode === 'bq' ? '#c2410c' : '#cbd5e1') + '" stroke-width="' + (selectedNode === 'bq' ? '2.4' : '1.3') + '"/><text x="16" y="30" font-size="13" font-weight="700" fill="#0f172a">BigQuery Lakehouse</text><text x="16" y="51" font-size="10.5" fill="#64748b">SCADA • Assays • KPIs</text></g>' +
+            '<g class="svg-node" onclick="pickNode(\'db\')" transform="translate(829,458)"><rect width="232" height="70" rx="14" fill="#fff" stroke="' + (selectedNode === 'db' ? '#0f766e' : '#cbd5e1') + '" stroke-width="' + (selectedNode === 'db' ? '2.4' : '1.3') + '"/><text x="16" y="30" font-size="13" font-weight="700" fill="#0f172a">RBAC History Store</text><text x="16" y="51" font-size="10.5" fill="#64748b">Chats • Scoped Tickets</text></g>' +
+            '<g class="svg-node" onclick="pickNode(\'vai\')" transform="translate(1094,458)"><rect width="232" height="70" rx="14" fill="#fff" stroke="' + (selectedNode === 'vai' ? '#4338ca' : '#cbd5e1') + '" stroke-width="' + (selectedNode === 'vai' ? '2.4' : '1.3') + '"/><text x="16" y="30" font-size="13" font-weight="700" fill="#0f172a">Vertex AI &amp; MCPs</text><text x="16" y="51" font-size="10.5" fill="#64748b">Gemini Live • 8 PyTools</text></g>' +
+          '</svg>' +
+        '</div>' +
+
+        /* Whisper-Clean 1-Line Bottom Ticker (Matches Screenshot) */
+        '<div style="padding:8px 28px;background:#fff;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:#334155;flex-shrink:0;">' +
+          '<div><span style="color:#0f766e;font-weight:800;">●</span> ' + tickerText + '</div>' +
+          '<button class="btn" style="height:26px;font-size:11px;" onclick="openGenArch(\'agentic\')">GenArch PNG ↗</button>' +
+        '</div>' +
+
+        /* Click-to-Expand Floating Popover (Appears ONLY when user clicks a card) */
+        (n ? '<div class="node-popover" style="border-left-color:' + n.color + ';">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+            '<div><div style="font-size:13px;font-weight:700;color:' + n.color + ';">' + n.title + '</div><div style="font-family:var(--mono);font-size:10px;color:#64748b;margin-top:2px;">' + n.badge + '</div></div>' +
+            '<button onclick="pickNode(null)" style="border:none;background:none;font-size:16px;color:#94a3b8;cursor:pointer;line-height:1;">×</button>' +
+          '</div>' +
+          '<div style="font-size:12px;color:#334155;margin-top:8px;line-height:1.5;">' + n.text + '</div>' +
+        '</div>' : '') +
+      '</div>';
+    }
+
+    var SCENES = [
+      // 1. MEET RAMESH
+      {
+        short: 'Worker',
+        kicker: '01 • THE FRONTLINE REALITY',
+        title: 'Meet Ramesh — 3rd-Party Ground Operator in Odisha',
+        kpiVal: 'Zero',
+        kpiLbl: 'Room for Safety Error',
+        takeaway: '<strong>The Challenge:</strong> High contractor turnover &amp; regional language barriers create risk across everyday operations and emergencies.',
+        left: function() {
+          return phoneCard('Vedanta Saathi', 'Odisha • Zone A', '#0f766e', '' +
+            '<div style="text-align:center;padding:4px 0;">' +
+              '<div style="width:52px;height:52px;border-radius:50%;background:#f0fdfa;color:#0f766e;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;border:1px solid #99f6e4;">RM</div>' +
+              '<div style="font-size:17px;font-weight:700;">Ramesh Majhi</div>' +
+              '<div style="font-size:12px;color:#475569;margin-top:3px;">Contractor Crew • Odia / Hindi</div>' +
+            '</div>' +
+            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:15px;padding:13px;">' +
+              '<div style="font-size:10px;color:#64748b;font-weight:700;">ACTIVE SHIFT • CRUSHER ZONE A</div>' +
+              '<div style="display:flex;justify-content:space-between;margin-top:10px;">' +
+                '<div><div style="font-size:15px;font-weight:700;">3rd Party</div><div style="font-size:11px;color:#64748b;">Extended Crew</div></div>' +
+                '<div style="text-align:right;"><div style="font-size:15px;font-weight:700;color:#c2410c;">2 Gaps</div><div style="font-size:11px;color:#64748b;">LOTO • Spill</div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;border-radius:12px;padding:9px;font-size:11.5px;font-weight:700;text-align:center;">Voice-First Mode: Any Language</div>'
+          );
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
+            '<svg viewBox="0 0 760 190" style="width:100%;height:auto;">' +
+              '<path id="s1" d="M 115 95 L 645 95" fill="none" stroke="#99f6e4" stroke-width="2.5" class="flow-line hot"/>' +
+              '<circle r="4.5" fill="#0f766e"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#s1"/></animateMotion></circle>' +
+              '<g transform="translate(15,26)"><rect width="200" height="138" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">SOPs &amp; Manuals</text><text x="100" y="78" text-anchor="middle" font-size="11.5" fill="#475569">PDFs • Sketches • Guides</text><text x="100" y="106" text-anchor="middle" font-size="10" fill="#64748b">Cloud Storage</text></g>' +
+              '<g transform="translate(280,26)"><rect width="200" height="138" rx="18" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c2410c">Site &amp; Crew Data</text><text x="100" y="78" text-anchor="middle" font-size="11.5" fill="#475569">Sensors • Certs • Gaps</text><text x="100" y="106" text-anchor="middle" font-size="10" fill="#64748b">BigQuery • Roster</text></g>' +
+              '<g transform="translate(545,26)"><rect width="200" height="138" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">Vedanta Saathi</text><text x="100" y="78" text-anchor="middle" font-size="11.5" fill="#475569">Voice + Visual Guidance</text><text x="100" y="106" text-anchor="middle" font-size="10" fill="#0f766e">Cloud Run • Vertex AI</text></g>' +
+            '</svg>' +
+            capRow([['Everyday Manuals', 'Cloud Storage', 'em'], ['Skill-Gap Aware', 'Workforce Roster', 'co'], ['All-Language AI', 'Gemini Live', 'in']]) +
+          '</div>';
+        }
+      },
+      // 2. VOICE + PHOTO + 10S VIDEO
+      {
+        short: 'Voice + 10s Video',
+        kicker: '02 • SPEAK, SNAP OR RECORD',
+        title: 'Speak Any Language, Snap a Photo or Record a 10-Second Video',
+        kpiVal: '10s Vid',
+        kpiLbl: 'Real-World Vision + Voice',
+        takeaway: '<strong>Real-World Intelligence:</strong> Upload any real hazard picture or 10-second video — Saathi understands what is happening and takes action.',
+        left: function() {
+          return phoneCard('Vedanta Saathi', 'Odia (Auto)', '#0f766e', '' +
+            '<div style="text-align:center;">' +
+              '<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 0 9px #f0fdfa;">🎙️</div>' +
+              '<div style="display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:#0f766e;"><span class="wave"><i></i><i></i><i></i><i></i></span> Listening (Any Language)</div>' +
+            '</div>' +
+            '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:9px 11px;font-size:11.5px;color:#0f766e;font-weight:600;">"ତେଲ ଲିକ୍ ହୋଇଛି!" + 10s Leak Video</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
+              '<div style="background:#fff7ed;border:1px solid #fed7aa;color:#c2410c;border-radius:10px;padding:8px 4px;text-align:center;font-size:10.5px;font-weight:700;">📷 Photo</div>' +
+              '<div style="background:#fff1f2;border:1px solid #fecdd3;color:#be123c;border-radius:10px;padding:8px 4px;text-align:center;font-size:10.5px;font-weight:700;">🎥 10s Vid</div>' +
+              '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 4px;text-align:center;font-size:10.5px;font-weight:700;">🖼️ Gallery</div>' +
+            '</div>'
+          );
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
+            '<svg viewBox="0 0 760 200" style="width:100%;height:auto;">' +
+              '<path id="s2a" d="M 185 52 C 245 52, 245 100, 295 100" fill="none" stroke="#99f6e4" stroke-width="2.4" class="flow-line hot"/>' +
+              '<path id="s2b" d="M 185 100 L 295 100" fill="none" stroke="#fecdd3" stroke-width="2.4" class="flow-line hot"/>' +
+              '<path id="s2c" d="M 185 148 C 245 148, 245 100, 295 100" fill="none" stroke="#fed7aa" stroke-width="2.4" class="flow-line hot"/>' +
+              '<path id="s2d" d="M 485 100 L 555 100" fill="none" stroke="#c7d2fe" stroke-width="2.4" class="flow-line hot"/>' +
+              '<circle r="4" fill="#0f766e"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#s2a"/></animateMotion></circle>' +
+              '<circle r="4" fill="#be123c"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#s2b"/></animateMotion></circle>' +
+              '<circle r="4" fill="#c2410c"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s2c"/></animateMotion></circle>' +
+              '<circle r="4" fill="#4338ca"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#s2d"/></animateMotion></circle>' +
+              '<g transform="translate(15,24)"><rect width="170" height="52" rx="14" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/><text x="85" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Natural Voice</text></g>' +
+              '<g transform="translate(15,74)"><rect width="170" height="52" rx="14" fill="#fff1f2" stroke="#be123c" stroke-width="1.4"/><text x="85" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#be123c">10s Field Video</text></g>' +
+              '<g transform="translate(15,124)"><rect width="170" height="52" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/><text x="85" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">Real-World Photo</text></g>' +
+              '<g transform="translate(295,38)"><rect width="190" height="124" rx="20" fill="#eef2ff" stroke="#4338ca" stroke-width="1.8"/><text x="95" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="#4338ca">MULTIMODAL AI</text><text x="95" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Gemini Live + Flash</text><text x="95" y="92" text-anchor="middle" font-size="11" fill="#475569">Understands Real Footage</text></g>' +
+              '<g transform="translate(555,38)"><rect width="190" height="124" rx="20" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="95" y="50" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">5 Specialist Agents</text><text x="95" y="74" text-anchor="middle" font-size="11" fill="#0f766e">Fast Action &amp; Guidance</text><text x="95" y="96" text-anchor="middle" font-size="10.5" fill="#64748b">SOP • Ticket • Alert</text></g>' +
+            '</svg>' +
+            capRow([['10s Video Understanding', 'Gemini Multimodal', 'ro'], ['Auto Language Switch', 'Gemini Live', 'in'], ['Real-World Action', 'Google ADK', 'em']]) +
+          '</div>';
+        }
+      },
+      // 3. REAL-TIME ON-DEMAND 3D & MICRO-GIF -> SHARED LEARNING
+      {
+        short: 'Live 3D & GIF',
+        kicker: '03 • ON-DEMAND VISUAL GUIDES & SHARED LEARNING',
+        title: 'Generated in Real Time Per Use Case → Stored for Everyone to Reuse',
+        kpiVal: 'Live Gen',
+        kpiLbl: 'Saved for All Shifts',
+        takeaway: '<strong>Shared Field Learning:</strong> Animations &amp; 3D control highlights are built dynamically per use case, then saved in shared artifacts for everyone.',
+        left: function() {
+          return phoneCard('Live 3D Guide', 'Saved to Org', '#c2410c', '' +
+            '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:16px;padding:12px;text-align:center;">' +
+              '<svg viewBox="0 0 220 116" style="width:100%;height:auto;">' +
+                '<rect x="12" y="10" width="196" height="96" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>' +
+                '<circle cx="58" cy="58" r="17" fill="#fff1f2" stroke="#be123c" stroke-width="2"/><text x="58" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#be123c">STOP</text>' +
+                '<circle cx="112" cy="58" r="22" fill="none" stroke="#0f766e" stroke-width="2.5" opacity="0.5"><animate attributeName="r" values="17;25;17" dur="1.3s" repeatCount="indefinite"/></circle>' +
+                '<circle cx="112" cy="58" r="16" fill="#0f766e"/><text x="112" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">START</text>' +
+                '<rect x="160" y="36" width="14" height="44" rx="5" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>' +
+              '</svg>' +
+              '<div style="font-size:12px;font-weight:700;margin-top:6px;">Twist Yellow Lever 90° CW</div>' +
+              '<div style="font-size:10.5px;color:#64748b;">Built Live → Reused by All Workers</div>' +
+            '</div>' +
+            '<div style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;border-radius:12px;padding:9px;font-size:11.5px;font-weight:700;text-align:center;">Full 3D Mode • Lite 2D Toggle</div>'
+          );
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
+            '<svg viewBox="0 0 760 190" style="width:100%;height:auto;">' +
+              '<path id="s3" d="M 115 95 L 645 95" fill="none" stroke="#fed7aa" stroke-width="2.5" class="flow-line hot"/>' +
+              '<circle r="4.5" fill="#c2410c"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s3"/></animateMotion></circle>' +
+              '<g transform="translate(15,28)"><rect width="200" height="134" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">1. Vision Reads</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#4338ca">Button, Lever or Hazard</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">From Photo / 10s Video</text></g>' +
+              '<g transform="translate(280,28)"><rect width="200" height="134" rx="18" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c2410c">2. Live Generation</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#0f172a">Short GIF + 3D Highlight</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#c2410c">Built On Demand</text></g>' +
+              '<g transform="translate(545,28)"><rect width="200" height="134" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">3. Shared Artifact</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Instant Org-Wide Reuse</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#0f766e">Builds Team Knowledge</text></g>' +
+            '</svg>' +
+            capRow([['On-Demand Animation', 'Real-Time Micro-GIF', 'co'], ['Interactive 3D Panel', 'FleetFlow-Style 3D', 'in'], ['Shared Learning Store', 'Cloud Storage', 'em']]) +
+          '</div>';
+        }
+      },
+      // 4. HAZARD CONTINGENCY + SCADA + AUTO REPORT
+      {
+        short: 'Hazard + EHS',
+        kicker: '04 • AUTONOMOUS SAFETY & REPORTING',
+        title: 'Hazard Video → Sensor Check → Step-by-Step Guide → Auto-Email',
+        kpiVal: '1-Tap',
+        kpiLbl: 'Auto SAP EHS Report',
+        takeaway: '<strong>Closed-Loop Safety:</strong> Saathi verifies live plant sensors, walks the worker through containment, and emails the Safety Officer automatically.',
+        left: function() {
+          return phoneCard('SAP EHS Alert', 'HIGH', '#be123c', '' +
+            '<div style="background:#0f172a;color:#fff;border-radius:14px;padding:12px;">' +
+              '<div style="font-size:10px;font-weight:700;color:#fbbf24;">SAP EHS • NOW</div>' +
+              '<div style="font-size:12.5px;font-weight:700;margin-top:3px;">INC-2026-4812 Logged &amp; Emailed</div>' +
+              '<div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">Sent to Vikram Singh • VED-SOP-HSE-014</div>' +
+            '</div>' +
+            '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:10px;font-size:11.5px;color:#be123c;"><strong>SCADA Match:</strong> Belt #4 hydraulic pressure dropped to <strong>94.2 bar</strong>.</div>' +
+            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;font-size:11.5px;line-height:1.5;">☑ 1. Cordon 5m perimeter<br/>☑ 2. Close Valve #B2<br/>☐ 3. Deploy oil boom</div>'
+          );
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
+            '<svg viewBox="0 0 760 200" style="width:100%;height:auto;">' +
+              '<path id="s4a" d="M 175 100 C 230 100, 230 56, 285 56" fill="none" stroke="#fed7aa" stroke-width="2.4" class="flow-line hot"/>' +
+              '<path id="s4b" d="M 175 100 C 230 100, 230 144, 285 144" fill="none" stroke="#fecdd3" stroke-width="2.4" class="flow-line hot"/>' +
+              '<path id="s4c" d="M 485 56 C 525 56, 525 100, 560 100" fill="none" stroke="#99f6e4" stroke-width="2.4" class="flow-line hot"/>' +
+              '<path id="s4d" d="M 485 144 C 525 144, 525 100, 560 100" fill="none" stroke="#c7d2fe" stroke-width="2.4" class="flow-line hot"/>' +
+              '<circle r="4" fill="#c2410c"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s4a"/></animateMotion></circle>' +
+              '<circle r="4" fill="#be123c"><animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#s4b"/></animateMotion></circle>' +
+              '<circle r="4" fill="#0f766e"><animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#s4c"/></animateMotion></circle>' +
+              '<circle r="4" fill="#4338ca"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#s4d"/></animateMotion></circle>' +
+              '<g transform="translate(15,58)"><rect width="160" height="84" rx="16" fill="#fff" stroke="#be123c" stroke-width="1.6"/><text x="80" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">Hazard Footage</text><text x="80" y="58" text-anchor="middle" font-size="11" fill="#475569">Photo or 10s Video</text></g>' +
+              '<g transform="translate(285,18)"><rect width="200" height="76" rx="16" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><text x="100" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#c2410c">SCADA Telemetry</text><text x="100" y="54" text-anchor="middle" font-size="11" fill="#475569">Confirms Pressure Drop</text></g>' +
+              '<g transform="translate(285,106)"><rect width="200" height="76" rx="16" fill="#fff1f2" stroke="#be123c" stroke-width="1.5"/><text x="100" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">Safety &amp; EHS Agent</text><text x="100" y="54" text-anchor="middle" font-size="11" fill="#475569">Logs SAP EHS Ticket</text></g>' +
+              '<g transform="translate(560,52)"><rect width="185" height="96" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/><text x="92" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">Auto-Report Sync</text><text x="92" y="56" text-anchor="middle" font-size="11" fill="#0f172a">PDF + Supervisor Email</text><text x="92" y="76" text-anchor="middle" font-size="10.5" fill="#0f766e">Android Push Alert</text></g>' +
+            '</svg>' +
+            capRow([['Sensor Verification', 'SCADA Telemetry', 'co'], ['Incident Filing', 'SAP EHS Connector', 'ro'], ['Automated Escalation', 'Email & Push Alert', 'em']]) +
+          '</div>';
+        }
+      },
+      // 5. LIVE GPS + GOOGLE MAPS + WEATHER
+      {
+        short: 'GPS + Weather',
+        kicker: '05 • REAL-TIME LOCATION & SITE ENVIRONMENT',
+        title: 'Live Phone GPS & Accurate Google Maps Telemetry + Local Weather',
+        kpiVal: 'Live GPS',
+        kpiLbl: 'Site + Weather Aware',
+        takeaway: '<strong>Real-World Context:</strong> Real-time GPS on mobile (and accurate Google Maps mine coordinates in Simulator) fuses pit zone, weather &amp; assembly points.',
+        left: function() {
+          return phoneCard('Site Geo-Context', 'GPS Locked', '#0f766e', '' +
+            '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:14px;padding:12px;">' +
+              '<div style="font-size:10.5px;font-weight:800;color:#0f766e;">📍 LANJIGARH REFINERY • ZONE A</div>' +
+              '<div style="font-family:var(--mono);font-size:11px;color:#0f172a;margin-top:4px;">19.7082° N, 83.3915° E</div>' +
+              '<div style="font-size:11px;color:#475569;margin-top:4px;">Nearest Assembly: Gate 2 (140m)</div>' +
+            '</div>' +
+            '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:12px;">' +
+              '<div style="font-size:11px;font-weight:700;color:#c2410c;">🌦️ Live Site Weather Alert</div>' +
+              '<div style="font-size:11.5px;color:#0f172a;margin-top:3px;">31°C • Heavy Rain Forecast (18mm/hr)</div>' +
+              '<div style="font-size:10.5px;color:#475569;margin-top:2px;">Extra slip &amp; runoff caution added to Spill SOP</div>' +
+            '</div>'
+          );
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
+            '<svg viewBox="0 0 760 190" style="width:100%;height:auto;">' +
+              '<path id="s5g" d="M 115 95 L 645 95" fill="none" stroke="#99f6e4" stroke-width="2.5" class="flow-line hot"/>' +
+              '<circle r="4.5" fill="#0f766e"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s5g"/></animateMotion></circle>' +
+              '<g transform="translate(15,28)"><rect width="200" height="134" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">1. Real-Time GPS</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Phone GPS / Sim Maps</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">Accurate Mine Coords</text></g>' +
+              '<g transform="translate(280,28)"><rect width="200" height="134" rx="18" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c2410c">2. Weather &amp; Zone</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Rain • Wind • Heat</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">Nearest Assembly Point</text></g>' +
+              '<g transform="translate(545,28)"><rect width="200" height="134" rx="18" fill="#eef2ff" stroke="#4338ca" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4338ca">3. Geo-Aware AI</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Auto-Tags Site &amp; Risk</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">Geo-Pinned EHS Ticket</text></g>' +
+            '</svg>' +
+            capRow([['Phone Geolocation', 'Real-Time GPS', 'em'], ['Simulator Telemetry', 'Google Maps Coords', 'co'], ['Live Weather', 'Site Risk Awareness', 'in']]) +
+          '</div>';
+        }
+      },
+      // 6. RBAC 360
+      {
+        short: 'RBAC 360',
+        kicker: '06 • ROLE-BASED VISIBILITY & LINKED HISTORY',
+        title: 'Per-User Chat & Ticket History Scoped by SSO Permissions',
+        kpiVal: '3 Tiers',
+        kpiLbl: 'Role-Based Access',
+        takeaway: '<strong>Production-Ready Security:</strong> Demo Email/Password auth simulates exact SSO permissions — Ground Worker, Site Supervisor, Senior Manager.',
+        left: function() {
+          var cfg = rbacRole === 'worker'
+            ? { name: 'Ramesh Majhi', role: 'ground_worker', scope: 'Own Tickets Only (1)', color: '#0f766e', bg: '#f0fdfa', items: ['INC-2026-0401 • Belt #4 Oil Spill'] }
+            : rbacRole === 'supervisor'
+            ? { name: 'Vikram Singh', role: 'shift_supervisor', scope: 'Odisha Site Tickets (2)', color: '#c2410c', bg: '#fff7ed', items: ['INC-2026-0401 • Ramesh (OPEN)', 'WO-2026-0812 • Panel 04 (IN PROG)'] }
+            : { name: 'Priya Nair', role: 'senior_manager', scope: 'All Sites + Assays (3+)', color: '#4338ca', bg: '#eef2ff', items: ['INC-2026-0401 • Odisha Zone A', 'WO-2026-0812 • Odisha Zone A', 'INC-2026-0398 • Rajasthan LHD-11'] };
+          return phoneCard('RBAC View', cfg.role, cfg.color, '' +
+            '<div style="background:' + cfg.bg + ';color:' + cfg.color + ';border-radius:14px;padding:12px;text-align:center;">' +
+              '<div style="font-size:15px;font-weight:700;">' + cfg.name + '</div>' +
+              '<div style="font-size:11.5px;margin-top:3px;font-weight:600;">' + cfg.scope + '</div>' +
+            '</div>' +
+            cfg.items.map(function(it) {
+              return '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;font-size:11.5px;font-weight:600;">' + it + '</div>';
+            }).join('')
+          );
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+              '<span style="font-size:12px;font-weight:700;color:#475569;">Switch Persona to Preview RBAC Scope:</span>' +
+              '<div class="seg">' +
+                '<button class="' + (rbacRole === 'worker' ? 'on' : '') + '" onclick="setRbac(\'worker\')">Ground Worker</button>' +
+                '<button class="' + (rbacRole === 'supervisor' ? 'on' : '') + '" onclick="setRbac(\'supervisor\')">Site Supervisor</button>' +
+                '<button class="' + (rbacRole === 'manager' ? 'on' : '') + '" onclick="setRbac(\'manager\')">Senior Manager</button>' +
+              '</div>' +
+            '</div>' +
+            '<svg viewBox="0 0 760 180" style="width:100%;height:auto;">' +
+              '<path id="s6" d="M 115 90 L 645 90" fill="none" stroke="#c7d2fe" stroke-width="2.5" class="flow-line hot"/>' +
+              '<circle r="4.5" fill="#4338ca"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s6"/></animateMotion></circle>' +
+              '<g transform="translate(15,24)"><rect width="200" height="132" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Sign-In Layer</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">PoC: Email + Password</text><text x="100" y="98" text-anchor="middle" font-size="10.5" fill="#0f766e">Prod: SSO / Phone OTP</text></g>' +
+              '<g transform="translate(280,24)"><rect width="200" height="132" rx="18" fill="#eef2ff" stroke="#4338ca" stroke-width="1.6"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4338ca">Permission Scope</text><text x="100" y="78" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">' + (rbacRole === 'worker' ? 'Own History Only' : rbacRole === 'supervisor' ? 'Assigned Site Only' : 'All Sites &amp; Teams') + '</text></g>' +
+              '<g transform="translate(545,24)"><rect width="200" height="132" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">Linked History</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Chats • EHS • PM • LIMS</text><text x="100" y="98" text-anchor="middle" font-size="10.5" fill="#64748b">Always Persisted</text></g>' +
+            '</svg>' +
+            capRow([['Modular Auth', 'SSO / Phone OTP Ready', 'in'], ['Role-Scoped History', 'Chats &amp; Tickets', 'em'], ['Exec Oversight', 'Cross-Site Analytics', 'co']]) +
+          '</div>';
+        }
+      },
+      // 7. LAST PAGE: FULL INTERACTIVE FLOWING ARCHITECTURE
+      {
+        short: 'Architecture',
+        fullWidth: true,
+        kicker: '07 • END-TO-END INTERACTIVE ARCHITECTURE',
+        title: 'Vedanta Saathi — Multi-Agent, PyTools & Google Cloud Flow',
+        kpiVal: '5 + 8',
+        kpiLbl: 'Sub-Agents & MCPs',
+        takeaway: '<strong>Click any card</strong> to expand details, or press <strong>Simulate 10s Hazard Video / Real-Time 3D SOP</strong>.',
+        full: renderArchitectureCanvas
+      }
+    ];
+
+    function pickNode(k) {
+      selectedNode = k;
+      if (k && NODE_INFO[k]) tickerText = NODE_INFO[k].title + ' (' + NODE_INFO[k].badge + ') — ' + NODE_INFO[k].text;
+      render();
+    }
+    function setRbac(r) { rbacRole = r; render(); }
+
+    function triggerFlow(kind) {
+      simTimers.forEach(clearTimeout);
+      simTimers = [];
+      activeFlow = kind;
+      if (kind === 'all') {
+        selectedNode = null;
+        tickerText = 'Click any card to expand details, or press Simulate Flow to watch the live multi-agent path.';
+        render();
+        return;
+      }
+      var seq = kind === 'hazard'
+        ? ['ingress', 'voicegw', 'root', 'sop', 'scada', 'ehs', 'sync']
+        : ['ingress', 'voicegw', 'root', 'hr', 'sop', 'cache', 'sync'];
+      seq.forEach(function(nodeKey, i) {
+        simTimers.push(setTimeout(function() {
+          selectedNode = nodeKey;
+          if (counts[nodeKey] !== undefined) counts[nodeKey] += 1;
+          tickerText = 'saathi_root_orchestrator → ' + NODE_INFO[nodeKey].title + ' • ' + NODE_INFO[nodeKey].badge;
+          render();
+        }, i * 650));
+      });
+    }
+
+    function render() {
+      var s = SCENES[idx];
+      var wrap = document.querySelector('.stage-wrap');
+      if (s.fullWidth) wrap.classList.add('arch-fullscreen');
+      else wrap.classList.remove('arch-fullscreen');
+
+      document.getElementById('sc-kicker').textContent = s.kicker;
+      document.getElementById('sc-title').textContent = s.title;
+      document.getElementById('sc-kpi-val').textContent = s.kpiVal;
+      document.getElementById('sc-kpi-lbl').textContent = s.kpiLbl;
+      document.getElementById('sc-takeaway').innerHTML = s.takeaway;
+
+      var mid = document.getElementById('sc-mid');
+      if (s.fullWidth) {
+        mid.className = 'slide-mid full-width';
+        mid.innerHTML = s.full();
+      } else {
+        mid.className = 'slide-mid';
+        mid.innerHTML =
+          '<div class="bento-left">' +
+            '<div class="hero-panel">' +
+              '<div class="eyebrow-row">' +
+                '<span class="eyebrow-tag">' + s.kicker + '</span>' +
+                '<div class="hero-metric"><b>' + s.kpiVal + '</b><span>' + s.kpiLbl + '</span></div>' +
+              '</div>' +
+              '<h1 class="hero-h1">' + s.title + '</h1>' +
+            '</div>' +
+            '<div class="flow-deck">' + s.right() + '</div>' +
+            '<div class="bento-footer">' +
+              '<div>' + s.takeaway + '</div>' +
+              '<button class="btn btn-primary" onclick="go(idx < SCENES.length - 1 ? idx + 1 : 0)" style="flex-shrink:0;">' + (idx === SCENES.length - 1 ? 'Replay →' : 'Next →') + '</button>' +
+            '</div>' +
+          '</div>' +
+          s.left();
+      }
+
+      document.getElementById('btn-prev').disabled = idx === 0;
+      document.getElementById('btn-next').disabled = idx === SCENES.length - 1;
+      document.getElementById('btn-foot-next').textContent = idx === SCENES.length - 1 ? 'Replay →' : 'Next →';
+
+      document.getElementById('dot-nav').innerHTML = SCENES.map(function(sc, i) {
+        var cls = i === idx ? 'dot-btn active' : i < idx ? 'dot-btn done' : 'dot-btn';
+        return '<button class="' + cls + '" onclick="go(' + i + ')">' + (i + 1) + (i === idx ? ' • ' + sc.short : '') + '</button>';
+      }).join('');
+    }
+
+    function go(n) {
+      if (n < 0 || n >= SCENES.length) return;
+      idx = n; elapsed = 0;
+      document.getElementById('progress-fill').style.width = '0%';
+      render();
+    }
+
+    function togglePlay() {
+      playing = !playing;
+      var btn = document.getElementById('btn-play');
+      btn.textContent = playing ? 'Pause' : 'Play Story';
+      btn.className = playing ? 'btn btn-playing' : 'btn btn-primary';
+      if (playing) {
+        timer = setInterval(function() {
+          elapsed += 100;
+          document.getElementById('progress-fill').style.width = Math.min(100, (elapsed / STEP_MS) * 100) + '%';
+          if (elapsed >= STEP_MS) {
+            elapsed = 0;
+            if (idx < SCENES.length - 1) go(idx + 1);
+            else togglePlay();
+          }
+        }, 100);
+      } else {
+        clearInterval(timer);
+        document.getElementById('progress-fill').style.width = '0%';
+      }
+    }
+
+    function openExportModal() { document.getElementById('export-modal').classList.add('open'); }
+
+    function exportAllSlidesPDF() {
+      document.getElementById('export-modal').classList.remove('open');
+      var container = document.getElementById('print-deck');
+      container.innerHTML = SCENES.map(function(s) {
+        var body = s.fullWidth ? s.full() : '<div style="display:grid;grid-template-columns:290px 1fr;gap:36px;align-items:center;margin:14px 0;">' + s.left() + s.right() + '</div>';
+        return '<div class="print-slide">' +
+          '<div class="slide-top"><div><div class="kicker">' + s.kicker + '</div><h1 class="title">' + s.title + '</h1></div>' +
+          '<div class="kpi"><div class="kpi-val">' + s.kpiVal + '</div><div class="kpi-lbl">' + s.kpiLbl + '</div></div></div>' +
+          body +
+          '<div class="slide-bot"><div class="takeaway">' + s.takeaway + '</div><div style="font-size:11px;color:#64748b;">Vedanta Saathi • Connected Field AI</div></div>' +
+        '</div>';
+      }).join('');
+      setTimeout(function() { window.print(); }, 250);
+    }
+
+    function downloadOfflineHtml() {
+      document.getElementById('export-modal').classList.remove('open');
+      var html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vedanta_saathi_interactive_deck.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function openGenArch(which) { switchGenArch(which); document.getElementById('genarch-modal').classList.add('open'); }
+    function switchGenArch(which) {
+      var isGcp = which === 'gcp';
+      document.getElementById('ga-gcp').className = isGcp ? 'on' : '';
+      document.getElementById('ga-ag').className = isGcp ? '' : 'on';
+      document.getElementById('ga-img').src = isGcp ? '../docs/vedanta_gcp_arch_v2.png' : '../docs/vedanta_agentic_flow_v1.png';
+      document.getElementById('ga-link').href = isGcp
+        ? 'http://go/genarch/view/fd8abfa7-788f-4a69-87bd-cd3a086f6411'
+        : 'http://go/genarch/view/d0ecad5f-9f50-4e1c-ad74-31b7f242afa9';
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowRight') go(idx + 1);
+      if (e.key === 'ArrowLeft') go(idx - 1);
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.backdrop').forEach(function(b) { b.classList.remove('open'); });
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

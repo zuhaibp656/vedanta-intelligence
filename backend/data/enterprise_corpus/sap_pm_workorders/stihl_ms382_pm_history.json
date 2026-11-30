@@ -1,0 +1,41 @@
+{
+  "repository": "SAP PM (Plant Maintenance) — Equipment Master & Work Order History",
+  "equipment_id": "SAW-OD01-382-03",
+  "oem": "STIHL",
+  "model": "MS 382",
+  "asset_class": "Professional Petrol Chainsaw (72.2 cc)",
+  "site_id": "SITE-OD-01",
+  "commissioning_date": "2025-02-22",
+  "operating_hours": 385,
+  "critical_spare_bom": [
+    {"part_no": "3621-000-0072", "name": "STIHL 3/8\" Rapid Super (RS) Saw Chain 72DL", "stock_qty": 12, "bin": "WH-C-04A"},
+    {"part_no": "3003-000-8822", "name": "Rollomatic E 50cm (20\") Guide Bar", "stock_qty": 4, "bin": "WH-C-04B"},
+    {"part_no": "0000-400-7000", "name": "NGK BPMR7A / Bosch WSR6F Spark Plug (0.5mm gap)", "stock_qty": 20, "bin": "WH-C-01C"},
+    {"part_no": "1119-120-1611", "name": "HD2 Pleated Air Filter", "stock_qty": 8, "bin": "WH-C-02A"},
+    {"part_no": "1119-160-5400", "name": "QuickStop Chain Brake Band", "stock_qty": 3, "bin": "WH-C-05D"},
+    {"part_no": "1128-640-3205", "name": "Ematic Oil Pump Assembly", "stock_qty": 2, "bin": "WH-C-05E"}
+  ],
+  "service_specs": {
+    "spark_plug_gap_mm": 0.5,
+    "idle_speed_rpm": 2800,
+    "max_engine_speed_rpm": 13500,
+    "fuel_mix_ratio": "50:1 (2% 2-stroke oil)",
+    "bar_nut_socket_mm": 19
+  },
+  "recent_work_orders": [
+    {
+      "wo_id": "WO-2026-0691",
+      "date": "2026-10-29",
+      "symptom": "Engine floods repeatedly on cold start; strong petrol smell from exhaust",
+      "root_cause": "Operator pulled starter cord 8 times in Cold Choke without switching to Warm Start after first ignition pop",
+      "resolution": "Removed spark plug BPMR7A, dried electrode, pulled starter 6x with plug out to clear crankcase, reinstalled plug (0.5mm gap), started cleanly in Warm Start"
+    },
+    {
+      "wo_id": "WO-2026-0755",
+      "date": "2026-11-16",
+      "symptom": "Guide bar smoking and chain tightening during timber prop cutting",
+      "root_cause": "Sawdust packed into guide bar oil inlet hole and bar groove",
+      "resolution": "Cleaned bar groove & oil port with scraper, verified Ematic oil spray against pale wood surface, flipped guide bar for even wear"
+    }
+  ]
+}

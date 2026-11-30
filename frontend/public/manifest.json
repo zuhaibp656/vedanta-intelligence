@@ -1,0 +1,9 @@
+{
+  "name": "Vedanta Saathi — Connected Field AI",
+  "short_name": "Saathi AI",
+  "start_url": "/?mode=app",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#1a73e8",
+  "orientation": "portrait"
+}

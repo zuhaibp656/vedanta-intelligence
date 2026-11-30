@@ -1,0 +1,19 @@
+{
+  "repository": "OEM Engineering Sketches & Mechanical Reference Library",
+  "oem": "Atlas Copco",
+  "model": "TEX 280PE",
+  "overall_height_mm": 735,
+  "handle_width_mm": 430,
+  "primary_livery_colors": {"body": "#f59e0b", "muffler": "#1e293b", "steel": "#94a3b8", "latch": "#ef4444", "grips": "#0f172a"},
+  "mechanical_anatomy": [
+    {"part_id": "t_handle_bar", "name": "HAPS Anti-Vibration T-Handle", "zone": "top", "dimensions_mm": "430 x 45", "description": "Horizontal dual-grip ergonomic handle mounted on leaf springs to isolate vibration"},
+    {"part_id": "throttle_trigger", "name": "Right-Hand Throttle Trigger", "zone": "top_right", "dimensions_mm": "110 x 25", "description": "Squeeze lever beneath right HAPS grip to admit compressed air"},
+    {"part_id": "air_inlet_swivel", "name": "Swivel Air Inlet & Claw Coupling", "zone": "upper_side", "dimensions_mm": "19mm (3/4 in) BSP", "description": "360-degree swivel manifold with whip-check safety cable eye"},
+    {"part_id": "backhead_valve_chest", "name": "Backhead & Main Air Valve Chest", "zone": "upper_body", "dimensions_mm": "150 x 140", "description": "Houses spool valve and dual long side-bolts (220 Nm)"},
+    {"part_id": "cylinder_body", "name": "Atlas Copco Yellow Steel Cylinder", "zone": "mid_body", "dimensions_mm": "130 dia x 310", "description": "Precision honed pneumatic striker piston barrel"},
+    {"part_id": "muffler_shroud", "name": "Polyurethane Acoustic Muffler Shroud", "zone": "mid_side", "dimensions_mm": "165 x 220", "description": "Black wrap-around noise-attenuating exhaust jacket"},
+    {"part_id": "front_head_chuck", "name": "Front Head Hex Chuck", "zone": "lower_body", "dimensions_mm": "110 dia x 165", "description": "Heavy forged anvil housing accepting 32x160mm hex shank"},
+    {"part_id": "latch_retainer", "name": "Front Head Latch Retainer", "zone": "lower_side", "dimensions_mm": "135 x 40", "description": "Spring-loaded foot-kick/hand-swing latch that locks chisel collar in place"},
+    {"part_id": "moil_chisel", "name": "Hex 32x160mm Moil Point Chisel", "zone": "bottom_tip", "dimensions_mm": "32 hex x 450", "description": "Hardened alloy steel pointed breaking tool"}
+  ]
+}
