@@ -22,7 +22,7 @@ export const AndroidFrame: React.FC<Props> = ({
   onDismissNotification,
   onBack,
   onOpenFullScreen,
-  appName = 'Vedanta Saathi',
+  appName = 'Vedanta Intelligence (VI)',
 }) => {
   const [onHomeScreen, setOnHomeScreen] = useState(false);
 
@@ -112,10 +112,10 @@ export const AndroidFrame: React.FC<Props> = ({
                     onClick={() => setOnHomeScreen(false)}
                     className="flex flex-col items-center gap-1.5 group cursor-pointer"
                   >
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#4285f4] via-[#a142f4] to-[#34a853] text-white flex items-center justify-center shadow-lg group-hover:scale-105 transition font-extrabold text-lg">
-                      VS
+                    <div className="w-14 h-14 rounded-2xl bg-white border border-[#cbd5e1] flex items-center justify-center shadow-lg group-hover:scale-105 transition p-1.5">
+                      <img src="/vedanta-vi-logo.svg" alt="Vedanta Intelligence (VI)" className="w-full h-full object-contain" />
                     </div>
-                    <span className="text-[11px] font-semibold text-[#0f172a] text-center leading-tight">Vedanta Saathi</span>
+                    <span className="text-[11px] font-semibold text-[#0f172a] text-center leading-tight">Vedanta VI</span>
                   </button>
                 </div>
               </div>

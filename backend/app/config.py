@@ -44,4 +44,4 @@ def load_brand_config() -> dict:
     brand_file = DATA_DIR / "brand.json"
     if brand_file.exists():
         return json.loads(brand_file.read_text(encoding="utf-8"))
-    return {"app_name": "Vedanta Saathi", "tagline": "Connected Field AI & Lakehouse"}
+    return {"app_name": "Vedanta Intelligence (VI)", "short_name": "VI", "tagline": "Connected Mining Operations & Field AI"}

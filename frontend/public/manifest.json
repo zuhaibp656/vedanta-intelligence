@@ -1,9 +1,16 @@
 {
-  "name": "Vedanta Saathi — Connected Field AI",
-  "short_name": "Saathi AI",
+  "name": "Vedanta Intelligence (VI)",
+  "short_name": "Vedanta VI",
+  "description": "Multilingual Connected Field Worker AI for Vedanta Mining Operations — Skill Gaps, Safety Contingencies & General Queries",
   "start_url": "/?mode=app",
   "display": "standalone",
-  "background_color": "#f8f9fa",
-  "theme_color": "#1a73e8",
-  "orientation": "portrait"
+  "background_color": "#ffffff",
+  "theme_color": "#00529B",
+  "icons": [
+    {
+      "src": "/vedanta-vi-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
 }

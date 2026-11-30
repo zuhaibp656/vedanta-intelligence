@@ -445,9 +445,9 @@ def get_directory_profile(user: dict[str, Any]) -> dict[str, Any]:
         "USR-101": {
             "employee_id": "VED-OD-48219",
             "job_title": "Senior Mill & Crusher Operator",
-            "department": "Alumina Refining Operations — Zone A",
+            "department": "Vedanta Mining Operations — Sector A",
             "manager_name": "Vikram Singh",
-            "manager_title": "Shift Supervisor — Lanjigarh Refinery",
+            "manager_title": "Shift Supervisor — Vedanta Mining Operations",
             "manager_email": "vikram.supervisor@vedanta-demo.com",
             "shift_schedule": "Shift A (06:00 – 14:00 IST)",
             "phone": "+91 94370 11204",

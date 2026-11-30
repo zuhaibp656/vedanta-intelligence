@@ -592,11 +592,13 @@ export const MobileApp: React.FC<Props> = ({
     return (
       <div className="h-full bg-gradient-to-b from-[#ffffff] via-[#f8fafc] to-[#eef2ff] p-6 flex flex-col justify-center">
         <div className="text-center mb-6">
-          <div className="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-[#4285f4] via-[#a142f4] to-[#34a853] text-white flex items-center justify-center font-extrabold text-2xl shadow-lg">
-            VS
+          <div className="w-20 h-20 mx-auto rounded-3xl bg-white border border-[#e2e8f0] flex items-center justify-center shadow-lg p-2">
+            <img src="/vedanta-vi-logo.svg" alt="Vedanta Intelligence (VI)" className="w-full h-full object-contain" />
           </div>
-          <h2 className="mt-4 text-xl font-bold text-[#0f172a]">Vedanta Saathi</h2>
-          <p className="text-xs text-[#64748b] mt-1">Sign in to start your shift</p>
+          <h2 className="mt-4 text-xl font-extrabold text-[#003d73]">
+            Vedanta Intelligence <span className="text-[#00A651]">(VI)</span>
+          </h2>
+          <p className="text-xs text-[#64748b] mt-1">Sign in for skill guidance, safety & field ops</p>
         </div>
 
         <form onSubmit={handleLoginSubmit} className="space-y-3">
@@ -666,9 +668,14 @@ export const MobileApp: React.FC<Props> = ({
           <Menu className="w-4 h-4" />
         </button>
 
-        <div className="text-center flex-1">
-          <div className="text-xs font-extrabold tracking-tight text-[#0f172a]">Vedanta Saathi</div>
-          <div className="text-[10px] font-semibold text-[#34a853]">{activeLanguage} • Auto</div>
+        <div className="flex items-center justify-center gap-2 flex-1 min-w-0">
+          <img src="/vedanta-vi-logo.svg" alt="VI" className="w-7 h-7 rounded-lg border border-[#e2e8f0] bg-white p-0.5 shrink-0" />
+          <div className="text-left min-w-0">
+            <div className="text-xs font-extrabold tracking-tight text-[#003d73] truncate">
+              Vedanta Intelligence <span className="text-[#00A651]">(VI)</span>
+            </div>
+            <div className="text-[10px] font-semibold text-[#00A651]">{activeLanguage} • Auto</div>
+          </div>
         </div>
 
         <button
@@ -990,7 +997,7 @@ export const MobileApp: React.FC<Props> = ({
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5 text-[10px] font-bold opacity-70">
-                  <span>{m.sender === 'user' ? user.full_name.split(' ')[0] : 'Vedanta Saathi'} • {m.language}</span>
+                  <span>{m.sender === 'user' ? user.full_name.split(' ')[0] : 'Vedanta Intelligence (VI)'} • {m.language}</span>
                   {m.sender === 'assistant' && (
                     <button onClick={() => speakText(m.text)} className="hover:text-[#4285f4] cursor-pointer" title="Listen">
                       <Volume2 className="w-3.5 h-3.5" />
@@ -1272,8 +1279,8 @@ export const MobileApp: React.FC<Props> = ({
             {sending && (
               <div className="flow-card bg-white/95 border border-[#e2e8f0] rounded-3xl px-4 py-3 text-xs text-[#475569] flex items-center justify-between gap-2 shadow-2xs">
                 <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#4285f4] animate-ping" />
-                  Saathi is analyzing in real time...
+                  <span className="w-2 h-2 rounded-full bg-[#00529B] animate-ping" />
+                  Vedanta Intelligence (VI) is analyzing...
                 </span>
                 <button
                   onClick={handleStopGenerating}
@@ -1396,7 +1403,7 @@ export const MobileApp: React.FC<Props> = ({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Ask Saathi anything or give a task..."
+              placeholder="Ask Vedanta Intelligence (VI) anything..."
               className="flex-1 min-w-0 bg-transparent text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none px-1"
             />
             {sending ? (

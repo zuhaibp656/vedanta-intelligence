@@ -1,9 +1,11 @@
 {
-  "app_name": "Vedanta Saathi",
-  "tagline": "Connected Field AI & Lakehouse",
-  "short_name": "Saathi",
-  "accent_color": "#1a73e8",
-  "default_ui_tier": "full",
-  "default_language_mode": "auto_all_languages",
-  "supported_demo_languages": ["Auto-Detect (All)", "English", "Hindi", "Odia", "Assamese", "Bengali", "Marathi", "Tamil", "Telugu"]
+  "app_name": "Vedanta Intelligence (VI)",
+  "short_name": "VI",
+  "tagline": "Connected Mining Operations, Skill-Gap Guidance & Safety AI",
+  "organization": "Vedanta",
+  "scope": "Generalized Mining Operations",
+  "primary_color": "#00529B",
+  "accent_color": "#00A651",
+  "logo_url": "/vedanta-vi-logo.svg",
+  "default_ui_tier": "full"
 }

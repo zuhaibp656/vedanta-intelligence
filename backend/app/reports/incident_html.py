@@ -159,7 +159,7 @@ def render_incident_report_html(ticket: dict[str, Any]) -> str:
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>{html.escape(ticket['ticket_id'])} — Vedanta Saathi Engineering & EHS Dossier</title>
+  <title>{html.escape(ticket['ticket_id'])} — Vedanta Intelligence (VI) Engineering & EHS Dossier</title>
   <style>
     * {{ box-sizing: border-box; }}
     body {{ font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 28px; }}
@@ -187,11 +187,14 @@ def render_incident_report_html(ticket: dict[str, Any]) -> str:
 </head>
 <body>
   <div class="sheet">
-    <div class="hdr">
-      <div>
-        <div style="font-size:11px;opacity:.85;font-weight:700;letter-spacing:.08em;">VEDANTA SAATHI • ISO-45001 / SAP PM & EHS COMPLIANCE DOSSIER</div>
-        <h1 style="margin:6px 0 4px;font-size:21px;line-height:1.25;">{html.escape(ticket['ticket_id'])} — {html.escape(ticket['title'])}</h1>
-        <div style="font-size:12px;opacity:.85;">Routed Queue: {html.escape(default_queue)}</div>
+    <div class="hdr" style="background:linear-gradient(135deg, #003d73 0%, #00529B 60%, #00A651 100%);">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <img src="/vedanta-vi-logo.svg" alt="Vedanta Intelligence (VI)" style="width:52px;height:52px;border-radius:14px;background:#fff;padding:4px;box-shadow:0 4px 12px rgba(0,0,0,0.2);" />
+        <div>
+          <div style="font-size:11px;opacity:.9;font-weight:700;letter-spacing:.08em;">VEDANTA INTELLIGENCE (VI) • ISO-45001 / OPERATIONS COMPLIANCE DOSSIER</div>
+          <h1 style="margin:6px 0 4px;font-size:21px;line-height:1.25;">{html.escape(ticket['ticket_id'])} — {html.escape(ticket['title'])}</h1>
+          <div style="font-size:12px;opacity:.88;">Routed Queue: {html.escape(default_queue)}</div>
+        </div>
       </div>
       <span class="badge">{sev} • {html.escape(ticket.get('status', 'OPEN'))}</span>
     </div>
@@ -239,7 +242,7 @@ def render_incident_report_html(ticket: dict[str, Any]) -> str:
 
       <div class="gov">
         <div>
-          <strong>AI Governance & Human-in-the-Loop Audit:</strong> Pre-populated by Vedanta Saathi grounded in internal SharePoint SOPs, SAP PM history & OEM manuals. Explicitly reviewed and approved by <strong>{html.escape(ticket['reporter_name'])}</strong> prior to SAP queue dispatch.
+          <strong>AI Governance & Human-in-the-Loop Audit:</strong> Pre-populated by Vedanta Intelligence (VI) grounded in internal Vedanta SOPs, maintenance history & OEM manuals. Explicitly reviewed and approved by <strong>{html.escape(ticket['reporter_name'])}</strong> prior to queue dispatch.
         </div>
         <div style="white-space:nowrap;font-family:monospace;font-size:11px;">UTC: {html.escape(ticket.get('created_at', ''))}</div>
       </div>

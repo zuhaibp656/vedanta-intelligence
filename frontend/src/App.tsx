@@ -377,20 +377,22 @@ export const App: React.FC = () => {
 
   return (
     <div className="h-screen flex flex-col bg-[#f8f9fa] overflow-hidden">
-      {/* Google Neon Spectrum Top Strip */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#4285f4] via-[#34a853] via-[#fbbc04] to-[#a142f4] shrink-0" />
+      {/* Vedanta Blue & Green + Google Spectrum Top Strip */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-[#00529B] via-[#00A651] via-[#4285f4] to-[#34a853] shrink-0" />
 
       {/* Unified 60px Top Navigation Bar */}
       <header className="h-[60px] bg-white border-b border-[#e8eaed] px-5 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#4285f4] via-[#a142f4] to-[#34a853] text-white flex items-center justify-center font-bold text-xs shadow-sm">
-            VS
-          </div>
+          <img
+            src="/vedanta-vi-logo.svg"
+            alt="Vedanta Intelligence (VI)"
+            className="w-9 h-9 rounded-xl shadow-sm border border-[#e2e8f0] bg-white p-0.5"
+          />
           <div>
-            <div className="text-sm font-bold text-[#202124] leading-tight">Vedanta Saathi</div>
+            <div className="text-sm font-extrabold text-[#003d73] leading-tight">Vedanta Intelligence <span className="text-[#00A651]">(VI)</span></div>
             <div className="text-[10px] text-[#5f6368] font-medium flex items-center gap-1">
-              <MapPin className="w-2.5 h-2.5 text-[#0f766e]" />
-              {geoContext ? `${geoContext.state} • ${geoContext.weather.temp_c}°C` : 'Connected Field AI'}
+              <MapPin className="w-2.5 h-2.5 text-[#00A651]" />
+              {geoContext ? `${geoContext.state} • ${geoContext.weather.temp_c}°C` : 'Vedanta Mining AI'}
             </div>
           </div>
         </div>
