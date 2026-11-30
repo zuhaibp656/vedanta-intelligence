@@ -50,9 +50,13 @@ def detect_language(text: str, default_lang: str = "English") -> str:
             return "Gujarati"
         if 0x0C80 <= code <= 0x0CFF:
             return "Kannada"
+        if 0x0600 <= code <= 0x06FF:
+            return "Urdu / Kashmiri"
     lower = text.lower()
     if any(w in lower for w in ("odia", "kemiti", "banda", "kaha", "karibi")):
         return "Odia"
+    if any(w in lower for w in ("kashmiri", "urdu", "shukriya", "janab")):
+        return "Urdu / Kashmiri"
     if any(w in lower for w in ("kaise", "chalu", "tel gir", "khatra", "madad", "kya ", "nahi", "mera ", "hai ", "batao", "namaste", "thik hai", "karo")):
         return "Hindi"
     return default_lang
@@ -160,8 +164,8 @@ async def run_orchestrator_turn(
     )
 
     # 1. Safety / Hazard / Spill Contingency Sub-Agent
-    if any(k in combined for k in ("spill", "oil", "leak", "hazard", "fire", "smoke", "emergency", "tel gir", "ତେଲ")):
-        return await _run_safety_ehs_workflow(user, session_id, message, lang, asset_id, t0)
+    if any(k in combined for k in ("spill", "oil", "acid", "chemical", "leak", "hazard", "fire", "smoke", "emergency", "tel gir", "ତେଲ")):
+        return await _run_safety_ehs_workflow(user, session_id, message, lang, asset_id, t0, photo_label=photo_label, photo_url=photo_url)
 
     # 2. Explicit Custom Task / Ticket Creation ("log a ticket", "create maintenance request", "report ...")
     if any(k in combined for k in ("log a ticket", "create ticket", "create a ticket", "log ticket", "maintenance request", "report a ", "report an ", "raise ticket", "raise a ticket")):
@@ -186,19 +190,67 @@ async def _run_safety_ehs_workflow(
     lang: str,
     asset_id: str,
     t0: float,
+    photo_label: str = "",
+    photo_url: str = "",
 ) -> dict[str, Any]:
-    sops = connectors.search_sop_documents("oil spill hydraulic hazard")
+    """Intelligent Safety & EHS triage:
+    - If NO photo/visual evidence was provided yet, NEVER fabricate unseen SCADA/location details!
+      Instead, give immediate safe universal precautions and ask the worker to upload a photo or
+      turn on Live Video so VI can distinguish hydraulic oil vs. acid/chemical vs. metal fire.
+    - If a simulated/verified Belt #4 photo IS attached, run the grounded oil-spill SOP workflow.
+    """
+    has_visual = bool(photo_label or photo_url)
+    sops = connectors.search_sop_documents(message or "oil spill hydraulic hazard")
     sop = sops[0]
     await trace_bus.emit(
         session_id=session_id,
         user_id=user["user_id"],
-        agent_name="equipment_sop_agent",
+        agent_name="safety_ehs_agent",
         tool_name="search_sop_documents",
         system_name="sharepoint_sop_rag_mcp",
-        latency_ms=118,
-        summary=f"Grounded hazard in {sop['sop_id']} ({sop['title']})",
+        latency_ms=85,
+        summary=f"Retrieved {sop['sop_id']} ({sop['title']}) • visual_attached={has_visual}",
     )
 
+    if not has_visual:
+        # INTELLIGENT NO-PHOTO TRIAGE via Live Gemini 3.8 Flash (NEVER fabricate Belt #4 or 112 bar!)
+        prompt = (
+            f"You are Vedanta Intelligence (VI), an intelligent, safety-first field assistant for Vedanta mining operations.\n"
+            f"Worker: {user['full_name']} ({user['role']}) at {user['site_name']}.\n"
+            f"Reply strictly in {lang}.\n"
+            f"Worker said: \"{message}\"\n"
+            "IMPORTANT: The worker has NOT uploaded a photo or turned on Live Video yet!\n"
+            "1) NEVER invent or assume details they did not say (do NOT mention Conveyor Belt #4 or fake SCADA numbers).\n"
+            "2) Give 2-3 immediate, universal safe first precautions first (keep a safe distance, stay upwind, keep sparks/ignition away, and NEVER wash down an unknown spill with water).\n"
+            "3) Explicitly ask them to **upload a photo or toggle Live Video ON** so you can visually verify what substance or hazard it is — clearly explain why: for example, a hydraulic oil spill can be contained with oleophilic absorbent booms/pads (never water), whereas an acid/chemical spill requires immediate evacuation and HazMat response (workers must NOT attempt cleanup), and a metal/electrical fire requires Class D/CO2.\n"
+            "4) Ask 1-2 brief clarifying questions (exact location/zone, approximate size, any odor/fumes or injuries).\n"
+            "Keep your reply crisp, well-structured, and easy for a frontline worker to read in 5 seconds."
+        )
+        reply_text, mode, _ = _call_live_gemini_chat(prompt, enable_web_search=False)
+        if not reply_text:
+            reply_text = (
+                "**Stay safe first — do not touch or wash down the spill with water.**\n\n"
+                "1. **Keep a safe distance (at least 5 m)**, stay upwind, and keep all sparks, flames, or mobile chargers away.\n"
+                "2. **Please upload a photo or turn on Live Video** so I can visually inspect the spill and confirm what it is.\n\n"
+                "**Why visual verification matters:**\n"
+                "- **Hydraulic / Lube Oil Spill:** Can usually be contained with oleophilic absorbent booms & pads (never wash into dewatering sumps).\n"
+                "- **Acid / Chemical Spill:** Do **NOT** attempt cleanup — evacuate immediately and trigger HazMat / EHS emergency response.\n"
+                "- **Metal / Electrical Fire:** Never use water — requires Class D dry powder / CO2.\n\n"
+                "Where exactly on site are you located, and do you notice any fumes, smoke, or active leaking?"
+            )
+            mode = "safety_triage_fallback"
+
+        meta = {
+            "severity": "ADVISORY",
+            "needs_visual_verification": True,
+            "show_visual_actions": False,
+            "analysis_mode": mode,
+            "total_latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+        append_chat_message(session_id, user["user_id"], "assistant", reply_text, language=lang, intent="hazard_triage", metadata=meta)
+        return {"reply": reply_text, "language": lang, "intent": "hazard_triage", **meta}
+
+    # Visual photo IS attached -> run grounded SOP + SCADA + Training Video + Human-in-the-Loop Ticket workflow
     telemetry = connectors.get_live_equipment_telemetry(asset_id)
     await trace_bus.emit(
         session_id=session_id,
@@ -210,15 +262,13 @@ async def _run_safety_ehs_workflow(
         summary=f"SCADA confirms hydraulic drop ({telemetry['hydraulic_pressure_bar']} bar vs {telemetry['normal_range_bar']})",
     )
 
-    # Procedural containment hazard (cordon, absorbents, cleanup) -> NO unrelated 3D jaw crusher or button animation!
-    # Provision company HSE training video embed instead + require explicit human confirmation before logging ticket.
     proposed_ticket = {
-        "title": "Class-B Hydraulic Oil Spill Detected — Belt #4",
-        "summary": f"Field worker reported: '{message}'. SCADA confirmed hydraulic pressure drop to {telemetry['hydraulic_pressure_bar']} bar. Guided per {sop['sop_id']}.",
+        "title": "Class-B Hydraulic Oil Spill Detected — Visual Verified",
+        "summary": f"Field worker reported with photo ({photo_label}): '{message}'. SCADA confirmed hydraulic pressure drop to {telemetry['hydraulic_pressure_bar']} bar. Guided per {sop['sop_id']}.",
         "asset_id": asset_id,
         "severity": "HIGH",
         "sop_reference": sop["sop_id"],
-        "photo_url": "",
+        "photo_url": photo_url,
     }
     training_video = {
         "video_id": "VED-TRN-HSE-014",
@@ -229,7 +279,7 @@ async def _run_safety_ehs_workflow(
         "chapters": [
             "0:00 — 5m Safety Cordon & Ignition Check",
             "0:42 — Isolating Upstream Hydraulic Valve",
-            "1:25 — Deploying Oil Absorbent Booms & Pads",
+            "1:25 — Deploying Oleophilic Absorbent Booms & Pads (Never Water!)",
             "1:55 — Hazardous Waste Bagging & Area Clearance",
         ],
     }

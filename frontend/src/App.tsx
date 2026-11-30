@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Columns2, FileText, MapPin, RotateCcw, Sparkles, X } from 'lucide-react';
+import { vedantaLiveClient, type LiveConnStatus, type LiveVoiceState } from './live/liveClient';
 import { MobileApp } from './mobile/MobileApp';
 import { api, getStoredToken, requestBrowserGPS, setStoredToken } from './platform/api';
 import { AndroidFrame } from './simulator/AndroidFrame';
@@ -54,11 +55,13 @@ export const App: React.FC = () => {
   const [notification, setNotification] = useState<AndroidNotification | null>(null);
   const [signalBanner, setSignalBanner] = useState<string | null>(null);
   const [micActive, setMicActive] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<LiveConnStatus>('disconnected');
+  const [liveVoiceState, setLiveVoiceState] = useState<LiveVoiceState>('idle');
   const [liveCaption, setLiveCaption] = useState('');
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const speechRecRef = useRef<any>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const [liveAgentCaption, setLiveAgentCaption] = useState('');
+  const [liveVideoActive, setLiveVideoActive] = useState(false);
+  const [liveVideoStream, setLiveVideoStream] = useState<MediaStream | null>(null);
+  const activeSessionIdRef = useRef<string>('');
   const [mineSites, setMineSites] = useState<MineSite[]>([]);
   const [geoContext, setGeoContext] = useState<GeoContext | null>(null);
 
@@ -260,18 +263,6 @@ export const App: React.FC = () => {
     await refreshUserScopedData(sid);
   };
 
-  const speakInLanguage = (text: string, locale = 'en-IN') => {
-    if (!('speechSynthesis' in window) || !text) return;
-    const clean = text.replace(/[*#`>-]/g, ' ').replace(/\s+/g, ' ').trim();
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = locale;
-    const voices = window.speechSynthesis.getVoices();
-    const matched = voices.find((v) => v.lang.toLowerCase().startsWith(locale.split('-')[0].toLowerCase()));
-    if (matched) utter.voice = matched;
-    window.speechSynthesis.speak(utter);
-  };
-
   const handleSendVoiceAudio = async (audioBlob: Blob, signal?: AbortSignal) => {
     if (!user) return;
     const sid = activeSessionId || `SESS-${user.user_id}-${Date.now()}`;
@@ -280,86 +271,98 @@ export const App: React.FC = () => {
     if (res.language) setActiveLanguage(res.language);
     if (res.visual_guide) setActiveGuide(res.visual_guide);
     await refreshUserScopedData(sid);
-    if (res.reply) {
-      speakInLanguage(res.reply, res.bcp47_locale || 'en-IN');
-    }
     return res;
   };
 
+  useEffect(() => {
+    activeSessionIdRef.current = activeSessionId;
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    vedantaLiveClient.setCallbacks({
+      onStatus: (status, info) => {
+        setLiveStatus(status);
+        if (status === 'disconnected') {
+          setMicActive(false);
+          setLiveVoiceState('idle');
+          setLiveCaption('');
+          setLiveAgentCaption('');
+        } else if (status === 'error' && info?.message) {
+          setSignalBanner(info.message);
+        }
+      },
+      onVoiceState: (v) => setLiveVoiceState(v),
+      onInputTranscript: (delta) => setLiveCaption((prev) => (prev + delta).slice(-280)),
+      onCaptionDelta: (delta) => setLiveAgentCaption((prev) => prev + delta),
+      onTurnComplete: (ev) => {
+        if (ev.language) setActiveLanguage(ev.language);
+        setLiveCaption('');
+        setLiveAgentCaption('');
+        if (activeSessionIdRef.current) {
+          refreshUserScopedData(activeSessionIdRef.current).catch(() => {});
+        }
+      },
+      onProposedTicket: (proposed) => {
+        setMessages((prev) => [
+          ...prev,
+          {
+            sender: 'assistant',
+            text: `I prepared a pre-filled **${proposed.title}** draft for **${proposed.queue_name}**. Please review and tap **Approve & Send to Queue** below.`,
+            language: activeLanguage,
+            intent: 'live_voice_ticket',
+            metadata: { proposed_ticket: proposed, show_visual_actions: false },
+          },
+        ]);
+      },
+      onInterrupted: () => {
+        setLiveAgentCaption('');
+      },
+      onVideoStreamChange: (stream) => {
+        setLiveVideoStream(stream);
+        setLiveVideoActive(Boolean(stream));
+      },
+      onError: (msg) => setSignalBanner(msg),
+    });
+    return () => {
+      vedantaLiveClient.stopLiveSession();
+    };
+  }, []);
+
   const handleToggleMic = async () => {
-    // If already listening -> stop recording & immediately send audio to Gemini all-language voice!
-    if (micActive) {
+    if (micActive || vedantaLiveClient.isConnected()) {
+      vedantaLiveClient.stopLiveSession();
       setMicActive(false);
-      try {
-        speechRecRef.current?.stop();
-      } catch {
-        // ignore
-      }
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        mediaRecorderRef.current.stop();
-      }
+      setLiveCaption('');
+      setLiveAgentCaption('');
       return;
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setSignalBanner('Live microphone requires HTTPS or localhost:8125 (run ssh -L 8125:localhost:8125). You can type in any language below!');
+      setSignalBanner('Live microphone requires HTTPS or localhost:8125. You can type in any language below!');
       return;
     }
 
+    const sid = activeSessionId || (user ? `SESS-${user.user_id}-${Date.now()}` : `SESS-LIVE-${Date.now()}`);
+    if (!activeSessionId) setActiveSessionId(sid);
+    activeSessionIdRef.current = sid;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          noiseSuppression: true,
-          echoCancellation: true,
-          autoGainControl: true,
-          channelCount: 1,
-        },
-      });
-      mediaStreamRef.current = stream;
-      audioChunksRef.current = [];
       setLiveCaption('');
+      setLiveAgentCaption('');
       setMicActive(true);
-
-      const recorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-      recorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        const captionSnapshot = liveCaption;
-        setLiveCaption('');
-        if (blob.size > 400) {
-          window.dispatchEvent(new CustomEvent('saathi-voice-audio', { detail: { blob, caption: captionSnapshot } }));
-        }
-      };
-      recorder.start();
-
-      // Parallel live browser captions so the user sees their words in real time as they speak
-      const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRec) {
-        try {
-          const rec = new SpeechRec();
-          rec.continuous = true;
-          rec.interimResults = true;
-          rec.onresult = (e: any) => {
-            let text = '';
-            for (let i = 0; i < e.results.length; i++) {
-              text += e.results[i][0]?.transcript || '';
-            }
-            if (text.trim()) setLiveCaption(text.trim());
-          };
-          speechRecRef.current = rec;
-          rec.start();
-        } catch {
-          // Audio recording still works natively in all languages via Gemini!
-        }
-      }
+      await vedantaLiveClient.startLiveSession(sid, getStoredToken() || '');
     } catch {
       setMicActive(false);
       setSignalBanner('Microphone permission denied or requires localhost/HTTPS. Type in any language below!');
     }
+  };
+
+  const handleToggleLiveVideo = async () => {
+    if (!micActive && !vedantaLiveClient.isConnected()) {
+      await handleToggleMic();
+    }
+    const next = !liveVideoActive;
+    await vedantaLiveClient.toggleLiveVideo(next);
   };
 
   const handleSelectGuideAction = async (action: string) => {
@@ -424,8 +427,14 @@ export const App: React.FC = () => {
             geoContext={geoContext}
             uiTier={uiTier}
             micActive={micActive}
+            liveStatus={liveStatus}
+            liveVoiceState={liveVoiceState}
             liveCaption={liveCaption}
+            liveAgentCaption={liveAgentCaption}
+            liveVideoActive={liveVideoActive}
+            liveVideoStream={liveVideoStream}
             onToggleMic={handleToggleMic}
+            onToggleLiveVideo={handleToggleLiveVideo}
             onSendVoiceAudio={handleSendVoiceAudio}
             onUseRealGPS={handleUseRealGPS}
             onLogin={handleLogin}
@@ -593,8 +602,14 @@ export const App: React.FC = () => {
                   geoContext={geoContext}
                   uiTier={uiTier}
                   micActive={micActive}
+                  liveStatus={liveStatus}
+                  liveVoiceState={liveVoiceState}
                   liveCaption={liveCaption}
+                  liveAgentCaption={liveAgentCaption}
+                  liveVideoActive={liveVideoActive}
+                  liveVideoStream={liveVideoStream}
                   onToggleMic={handleToggleMic}
+                  onToggleLiveVideo={handleToggleLiveVideo}
                   onSendVoiceAudio={handleSendVoiceAudio}
                   onUseRealGPS={handleUseRealGPS}
                   onLogin={handleLogin}
@@ -643,8 +658,14 @@ export const App: React.FC = () => {
                 geoContext={geoContext}
                 uiTier={uiTier}
                 micActive={micActive}
+                liveStatus={liveStatus}
+                liveVoiceState={liveVoiceState}
                 liveCaption={liveCaption}
+                liveAgentCaption={liveAgentCaption}
+                liveVideoActive={liveVideoActive}
+                liveVideoStream={liveVideoStream}
                 onToggleMic={handleToggleMic}
+                onToggleLiveVideo={handleToggleLiveVideo}
                 onSendVoiceAudio={handleSendVoiceAudio}
                 onUseRealGPS={handleUseRealGPS}
                 onLogin={handleLogin}

@@ -55,8 +55,14 @@ interface Props {
   geoContext: GeoContext | null;
   uiTier: 'full' | 'lite';
   micActive: boolean;
+  liveStatus?: 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'resumed' | 'error';
+  liveVoiceState?: 'idle' | 'listening' | 'thinking' | 'speaking';
   liveCaption?: string;
+  liveAgentCaption?: string;
+  liveVideoActive?: boolean;
+  liveVideoStream?: MediaStream | null;
   onToggleMic: () => void;
+  onToggleLiveVideo?: () => void;
   onSendVoiceAudio: (audioBlob: Blob, signal?: AbortSignal) => Promise<any>;
   onUseRealGPS: () => void;
   onLogin: (email: string, password: string) => Promise<void>;
@@ -195,8 +201,14 @@ export const MobileApp: React.FC<Props> = ({
   defaultSchematic,
   geoContext,
   micActive,
+  liveStatus = 'disconnected',
+  liveVoiceState = 'idle',
   liveCaption = '',
+  liveAgentCaption = '',
+  liveVideoActive = false,
+  liveVideoStream = null,
   onToggleMic,
+  onToggleLiveVideo,
   onSendVoiceAudio,
   onUseRealGPS,
   onLogin,
@@ -244,13 +256,23 @@ export const MobileApp: React.FC<Props> = ({
   const [live3DResult, setLive3DResult] = useState<{ scene: DynamicScene3D; reused_from_cache: boolean } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const liveVideoElRef = useRef<HTMLVideoElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    if (liveVideoElRef.current) {
+      liveVideoElRef.current.srcObject = liveVideoStream || null;
+      if (liveVideoStream) {
+        liveVideoElRef.current.play().catch(() => {});
+      }
+    }
+  }, [liveVideoStream]);
+
   const visibleMessages = messages.filter((m) => m.intent !== 'welcome');
-  const inJourney = visibleMessages.length > 0 || uploadedPreview !== null || sending;
+  const inJourney = visibleMessages.length > 0 || uploadedPreview !== null || sending || Boolean(liveAgentCaption);
 
   // Sessions with at least 1 real turn, newest first
   const meaningfulSessions = chatSessions.filter(
@@ -977,14 +999,54 @@ export const MobileApp: React.FC<Props> = ({
                 </button>
               </div>
               <div className="mt-4 text-xs font-bold text-[#0f172a]">
-                {micActive ? 'Listening — Tap Orb Again to Send' : 'Tap Orb to Speak'}
+                {!micActive
+                  ? 'Tap Orb to Start Live Conversation'
+                  : liveStatus === 'connecting'
+                    ? 'Connecting Gemini Live...'
+                    : liveVoiceState === 'speaking'
+                      ? 'VI is Speaking — Interrupt Anytime'
+                      : liveVoiceState === 'thinking'
+                        ? 'Checking Vedanta SOPs...'
+                        : 'Live • Speak Naturally (Hands-Free)'}
               </div>
               {micActive && liveCaption ? (
                 <div className="mt-2 px-3.5 py-2 rounded-2xl bg-white/95 border border-[#bfdbfe] text-xs font-semibold text-[#003d73] shadow-xs max-w-[290px]">
                   “{liveCaption}”
                 </div>
               ) : (
-                <div className="text-[11px] text-[#64748b] mt-0.5">Auto-detects English • हिंदी • ଓଡ଼ିଆ • অসমীয়া • தமிழ்</div>
+                <div className="text-[11px] text-[#64748b] mt-0.5">Auto-detects English • हिंदी • ଓଡ଼ିଆ • اردو • کٲشُر • অসমীয়া</div>
+              )}
+
+              {/* Live Video Toggle Switch (Off by Default to Save Video Token Costs!) */}
+              {onToggleLiveVideo && (
+                <button
+                  onClick={onToggleLiveVideo}
+                  className={`mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                    liveVideoActive
+                      ? 'bg-[#e6f4ea] border-[#00A651] text-[#006b34] shadow-xs'
+                      : 'bg-white/90 border-[#e2e8f0] text-[#475569] hover:border-[#00529B]'
+                  }`}
+                  title="Toggle 1 FPS Live Camera Vision (Off by default to save video tokens)"
+                >
+                  <Video className={`w-3.5 h-3.5 ${liveVideoActive ? 'text-[#00A651]' : 'text-[#64748b]'}`} />
+                  <span>{liveVideoActive ? 'Live Video: ON (1 FPS)' : 'Live Video: OFF (Saves Tokens)'}</span>
+                  <span
+                    className={`w-7 h-4 rounded-full p-0.5 flex items-center transition ${
+                      liveVideoActive ? 'bg-[#00A651] justify-end' : 'bg-[#cbd5e1] justify-start'
+                    }`}
+                  >
+                    <span className="w-3 h-3 rounded-full bg-white shadow-xs" />
+                  </span>
+                </button>
+              )}
+
+              {liveVideoActive && liveVideoStream && (
+                <div className="mt-2.5 w-44 h-28 rounded-2xl overflow-hidden border-2 border-[#00A651] shadow-md bg-black relative">
+                  <video ref={liveVideoElRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-black/70 text-[9px] font-bold text-[#4ade80]">
+                    ● LIVE VISION
+                  </span>
+                </div>
               )}
             </div>
 
@@ -1061,6 +1123,26 @@ export const MobileApp: React.FC<Props> = ({
                   })()}
 
                   <FormattedMessage text={m.text} isUser={m.sender === 'user'} />
+
+                  {/* One-Tap Visual Verification CTA when VI asks for a photo / live camera to distinguish oil vs. acid vs. fire */}
+                  {m.sender === 'assistant' && m.metadata?.needs_visual_verification && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <button
+                        onClick={() => setShowCaptureSheet(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00529B] text-white text-[10.5px] font-bold hover:bg-[#003d73] cursor-pointer shadow-xs"
+                      >
+                        <Camera className="w-3.5 h-3.5" /> Upload Photo / 10s Video
+                      </button>
+                      {onToggleLiveVideo && (
+                        <button
+                          onClick={onToggleLiveVideo}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e6f4ea] border border-[#00A651] text-[#006b34] text-[10.5px] font-bold hover:bg-[#d1fae5] cursor-pointer"
+                        >
+                          <Video className="w-3.5 h-3.5" /> {liveVideoActive ? 'Live Video ON' : 'Turn On Live Video'}
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {/* Telemetry / Vision Proof / Modular Skill Badges */}
                   {m.sender === 'assistant' && (
@@ -1320,9 +1402,60 @@ export const MobileApp: React.FC<Props> = ({
               </div>
             )}
 
+            {/* Compact Live Voice & Video Bar During Active Conversation */}
+            {micActive && (
+              <div className="flow-card rounded-2xl px-3 py-2 bg-gradient-to-r from-[#eff6ff] to-[#ecfdf5] border border-[#bfdbfe] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#00A651] animate-pulse shrink-0" />
+                  <span className="text-[11px] font-bold text-[#003d73] truncate">
+                    {liveVoiceState === 'speaking'
+                      ? 'VI Speaking (Live Audio)...'
+                      : liveVoiceState === 'thinking'
+                        ? 'Checking SOPs...'
+                        : 'Gemini Live • Speak Naturally'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onToggleLiveVideo && (
+                    <button
+                      onClick={onToggleLiveVideo}
+                      className={`px-2 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 cursor-pointer ${
+                        liveVideoActive ? 'bg-[#00A651] text-white' : 'bg-white border border-[#cbd5e1] text-[#475569]'
+                      }`}
+                    >
+                      <Video className="w-3 h-3" /> {liveVideoActive ? 'Video ON' : 'Video OFF'}
+                    </button>
+                  )}
+                  <button
+                    onClick={onToggleMic}
+                    className="px-2 py-1 rounded-full bg-[#fce8e6] text-[#d93025] text-[10px] font-bold cursor-pointer"
+                  >
+                    End Live
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {liveVideoActive && liveVideoStream && (
+              <div className="flow-card rounded-2xl overflow-hidden border-2 border-[#00A651] bg-black relative h-32">
+                <video ref={liveVideoElRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/70 text-[9.5px] font-bold text-[#4ade80]">
+                  ● LIVE CAMERA STREAMING (1 FPS)
+                </span>
+              </div>
+            )}
+
             {micActive && liveCaption && (
-              <div className="flow-card rounded-2xl px-3.5 py-2 bg-[#eff6ff] border border-[#bfdbfe] text-xs text-[#003d73] font-semibold">
-                🎙️ “{liveCaption}” <span className="text-[10px] text-[#64748b] font-normal">(tap mic to send)</span>
+              <div className="flow-card rounded-3xl px-3.5 py-2.5 bg-[#0f172a] text-white ml-8 text-xs font-medium shadow-sm">
+                <div className="text-[10px] font-bold opacity-70 mb-0.5">{user.full_name.split(' ')[0]} • Live</div>
+                {liveCaption}
+              </div>
+            )}
+
+            {liveAgentCaption && (
+              <div className="flow-card rounded-3xl p-3.5 bg-white/95 border border-[#bfdbfe] text-xs text-[#0f172a] shadow-sm">
+                <div className="text-[10px] font-bold text-[#00529B] mb-1">Vedanta Intelligence (VI) • Live Audio</div>
+                <FormattedMessage text={liveAgentCaption} isUser={false} />
               </div>
             )}
 

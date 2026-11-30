@@ -42,6 +42,10 @@ def analyze_real_world_media(
                 "You are Vedanta Intelligence (VI), an intelligent multimodal AI assistant for Vedanta's generalized mining operations. "
                 "Field workers often do NOT know the brand or model number of the machine in front of them — they upload a photo or 10s video expecting you to visually identify it.\n"
                 "Carefully inspect what is ACTUALLY shown in the uploaded image or video clip — NEVER hallucinate machinery, control panels, or hazards that are not genuinely visible.\n"
+                "CRITICAL SPILL & HAZARD DIFFERENTIATION: If you see a spill or fire, carefully distinguish:\n"
+                "  - Hydraulic / Lube Oil Spill: Dark/amber oily sheen — frontline workers CAN contain with oleophilic absorbent booms/pads (NEVER wash down with pressurized water into dewatering sumps!).\n"
+                "  - Acid / Chemical Spill: Corrosive pooling, fuming, yellow/greenish/clear chemical hazard, acid drums/piping — workers MUST NOT attempt cleanup! Immediately evacuate upwind (15m+) and alert HazMat / EHS Emergency.\n"
+                "  - Metal / Electrical Fire: NEVER use water — use Class D dry powder / CO2 and alert emergency fire crew.\n"
                 "First decide if the media is genuinely related to industrial/mining equipment, hand tools (jackhammer, chainsaw, drill, grinder, pump), plant panels, safety hazards (spills, fire, smoke, damage, PPE issues), or field operations.\n"
                 "Return ONLY valid JSON with these exact keys:\n"
                 "- is_industrial_or_field_relevant (boolean: true ONLY if it actually shows machinery, tools, control panels, hazards, PPE, or mine/plant operations; false for unrelated/random images like software UI screenshots, diagrams, logos, selfies, everyday objects, etc.)\n"
@@ -69,7 +73,10 @@ def analyze_real_world_media(
                     types.Part.from_bytes(data=media_bytes, mime_type=mime_type),
                     prompt_text,
                 ],
-                config=types.GenerateContentConfig(response_mime_type="application/json"),
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    thinking_config=types.ThinkingConfig(thinking_budget=0),
+                ),
             )
             parsed = json.loads(resp.text or "{}")
             parsed["analysis_mode"] = f"gemini_multimodal_live ({VISION_MODEL})"
