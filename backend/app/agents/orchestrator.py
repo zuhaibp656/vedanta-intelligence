@@ -1,6 +1,7 @@
 """Saathi Root Orchestrator + 5 Domain Specialist Sub-Agents (deterministic PyTools-first)."""
 from __future__ import annotations
 
+import json
 import time
 from typing import Any
 
@@ -12,6 +13,23 @@ from app.media.micro_gif import generate_dynamic_action_gif
 from app.vision.multimodal_analyzer import analyze_real_world_media
 
 CHAT_MODEL = "gemini-3.8-flash"
+
+
+_LANG_LOCALE_MAP = {
+    "English": "en-IN",
+    "Hindi": "hi-IN",
+    "Odia": "or-IN",
+    "Assamese": "as-IN",
+    "Assamese / Bengali": "bn-IN",
+    "Bengali": "bn-IN",
+    "Tamil": "ta-IN",
+    "Telugu": "te-IN",
+    "Marathi": "mr-IN",
+    "Gujarati": "gu-IN",
+    "Kannada": "kn-IN",
+    "Punjabi": "pa-IN",
+    "Malayalam": "ml-IN",
+}
 
 
 def detect_language(text: str, default_lang: str = "English") -> str:
@@ -28,13 +46,82 @@ def detect_language(text: str, default_lang: str = "English") -> str:
             return "Tamil"
         if 0x0C00 <= code <= 0x0C7F:
             return "Telugu"
+        if 0x0A80 <= code <= 0x0AFF:
+            return "Gujarati"
+        if 0x0C80 <= code <= 0x0CFF:
+            return "Kannada"
     lower = text.lower()
-    if any(w in lower for w in ("odia", "kemiti", "banda", "tel")):
+    if any(w in lower for w in ("odia", "kemiti", "banda", "kaha", "karibi")):
         return "Odia"
-    if any(w in lower for w in ("hindi", "kaise", "button", "chalu", "tel gir", "khatra", "madad")):
-        if any(w in lower for w in ("kaise", "chalu", "tel gir", "khatra", "madad")):
-            return "Hindi"
+    if any(w in lower for w in ("kaise", "chalu", "tel gir", "khatra", "madad", "kya ", "nahi", "mera ", "hai ", "batao", "namaste", "thik hai", "karo")):
+        return "Hindi"
     return default_lang
+
+
+async def run_voice_audio_turn(
+    *,
+    user: dict[str, Any],
+    session_id: str,
+    audio_bytes: bytes,
+    mime_type: str = "audio/webm",
+    asset_id: str = "CRUSHER-PANEL-04",
+) -> dict[str, Any]:
+    """Natively transcribes raw browser voice audio in ANY language via Gemini 3.8 Flash (thinking_budget=0),
+    auto-detects the spoken language, and replies in that EXACT same language."""
+    transcript = ""
+    detected_lang = "English"
+    bcp47 = "en-IN"
+
+    if GEMINI_API_KEY and audio_bytes:
+        try:
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=GEMINI_API_KEY)
+            prompt = (
+                "Listen carefully to this field worker's voice recording. Ignore any background industrial machinery or ambient noise. "
+                "Transcribe EXACTLY what the person said in the original spoken language (use native script for Hindi/Odia/Tamil/etc. or English if spoken in English). "
+                "Return ONLY valid JSON: "
+                '{"transcript": "...", "language": "English|Hindi|Odia|Assamese|Bengali|Tamil|Telugu|Marathi|Gujarati|Kannada|Punjabi|...", "bcp47_locale": "en-IN|hi-IN|or-IN|bn-IN|ta-IN|te-IN|mr-IN|..."}'
+            )
+            resp = client.models.generate_content(
+                model=CHAT_MODEL,
+                contents=[
+                    types.Part.from_bytes(data=audio_bytes, mime_type=mime_type or "audio/webm"),
+                    prompt,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    thinking_config=types.ThinkingConfig(thinking_budget=0),
+                    max_output_tokens=512,
+                ),
+            )
+            parsed = json.loads(resp.text or "{}")
+            transcript = (parsed.get("transcript") or "").strip()
+            detected_lang = (parsed.get("language") or "").strip() or detect_language(transcript)
+            bcp47 = (parsed.get("bcp47_locale") or "").strip() or _LANG_LOCALE_MAP.get(detected_lang, "en-IN")
+        except Exception:
+            transcript = ""
+
+    if not transcript:
+        return {
+            "empty_audio": True,
+            "transcript": "",
+            "language": detected_lang,
+            "bcp47_locale": bcp47,
+            "reply": "I couldn't hear clear speech over the background noise — please tap the orb and speak again.",
+        }
+
+    result = await run_orchestrator_turn(
+        user=user,
+        session_id=session_id,
+        message=transcript,
+        asset_id=asset_id,
+        language_override=detected_lang,
+    )
+    result["transcript"] = transcript
+    result["bcp47_locale"] = _LANG_LOCALE_MAP.get(result.get("language", detected_lang), bcp47)
+    return result
 
 
 async def run_orchestrator_turn(
@@ -45,10 +132,11 @@ async def run_orchestrator_turn(
     photo_label: str = "",
     photo_url: str = "",
     asset_id: str = "CRUSHER-PANEL-04",
+    language_override: str = "",
 ) -> dict[str, Any]:
     """Routes worker prompt/photo across the 5 Specialist Sub-Agents and 8 MCP/PyTools."""
     t0 = time.perf_counter()
-    lang = detect_language(message, default_lang="English")
+    lang = language_override or detect_language(message, default_lang="English")
     combined = f"{message} {photo_label}".lower()
 
     append_chat_message(
@@ -318,15 +406,21 @@ async def confirm_and_log_ticket_turn(
     return {"reply": reply_text, "ticket": ticket, "comms": comms, **meta}
 
 
-def _call_live_gemini_chat(prompt: str, enable_web_search: bool = True) -> tuple[str | None, str, list[str]]:
-    """Tries live Gemini via GEMINI_API_KEY (with optional real-time Google Search grounding for OEM manuals)."""
+def _call_live_gemini_chat(prompt: str, enable_web_search: bool = False) -> tuple[str | None, str, list[str]]:
+    """Fast real-time Gemini 3.8 Flash call (thinking_budget=0 for ~1.5-2.5s conversational latency)."""
     try:
         from google import genai
         from google.genai import types
     except Exception:
         return None, "genai_sdk_missing", []
 
-    cfg = types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]) if enable_web_search else None
+    cfg_kwargs: dict[str, Any] = {
+        "thinking_config": types.ThinkingConfig(thinking_budget=0),
+        "max_output_tokens": 1024,
+    }
+    if enable_web_search:
+        cfg_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
+    cfg = types.GenerateContentConfig(**cfg_kwargs)
 
     if GEMINI_API_KEY:
         try:
@@ -445,7 +539,9 @@ async def _run_general_ai_assistant_workflow(
         "2. Clearly state **When to Stop & Escalate to Workshop Maintenance** (tag out equipment if the issue persists or parts are worn/broken).\n"
         "3. Let them know you have **already pre-populated a SAP PM Repair Request** with their site, equipment model, symptoms, completed checks, and spare part BOM — they only need to approve it to route it to the workshop queue.\n"
         "Ground answers FIRST in the scattered Vedanta internal repositories below; pull any missing OEM manual specs via live Google Search. "
-        f"Keep the answer crisp, clean, and well-structured with short headings and bullets in {lang}.\n\n"
+        f"CRITICAL LANGUAGE RULE: Automatically match the exact language the worker used in WORKER MESSAGE (detected: {lang}). "
+        f"If they spoke/wrote in Hindi, Odia, Assamese, Bengali, Tamil, Telugu, Marathi, or any other language, reply STRICTLY in that exact same language (never switch back to English!). "
+        f"Keep the answer crisp, conversational, and well-structured.\n\n"
         f"LIVE WORKER CONTEXT:\n"
         f"- Worker: {user['full_name']} | Role: {user['role']} | Site: {user['site_name']} ({user['site_id']})\n"
         f"- Certifications: {', '.join(user.get('certifications', []))} | Skill gaps: {', '.join(user.get('skill_gaps', []))}\n"
@@ -458,7 +554,11 @@ async def _run_general_ai_assistant_workflow(
         f"WORKER MESSAGE: {message}"
     )
 
-    reply_text, model_mode, web_sources = _call_live_gemini_chat(system_prompt, enable_web_search=True)
+    # Only enable live web search when asking about external brand/manual specs not already covered internally
+    needs_web = (not corpus_hits) and any(
+        w in message.lower() for w in ("manual", "spec", "rpm", "gap", "capacity", "model", "brand", "torque", "pressure", "oil", "fuel", "stihl", "atlas", "bosch", "cat", "makita", "hilti")
+    )
+    reply_text, model_mode, web_sources = _call_live_gemini_chat(system_prompt, enable_web_search=needs_web)
     if not reply_text:
         reply_text = _smart_local_general_reply(message, user, geo, tickets, telemetry, assay, logistics)
 
@@ -561,7 +661,13 @@ async def _run_general_ai_assistant_workflow(
         "total_latency_ms": int((time.perf_counter() - t0) * 1000),
     }
     append_chat_message(session_id, user["user_id"], "assistant", reply_text, language=lang, intent="general_assistant", metadata=meta)
-    return {"reply": reply_text, "language": lang, "intent": "general_assistant", **meta}
+    return {
+        "reply": reply_text,
+        "language": lang,
+        "bcp47_locale": _LANG_LOCALE_MAP.get(lang, "en-IN"),
+        "intent": "general_assistant",
+        **meta,
+    }
 
 
 def _smart_local_general_reply(

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Columns2, FileText, MapPin, RotateCcw, Sparkles, X } from 'lucide-react';
 import { MobileApp } from './mobile/MobileApp';
 import { api, getStoredToken, requestBrowserGPS, setStoredToken } from './platform/api';
@@ -54,6 +54,11 @@ export const App: React.FC = () => {
   const [notification, setNotification] = useState<AndroidNotification | null>(null);
   const [signalBanner, setSignalBanner] = useState<string | null>(null);
   const [micActive, setMicActive] = useState(false);
+  const [liveCaption, setLiveCaption] = useState('');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const speechRecRef = useRef<any>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
   const [mineSites, setMineSites] = useState<MineSite[]>([]);
   const [geoContext, setGeoContext] = useState<GeoContext | null>(null);
 
@@ -255,48 +260,106 @@ export const App: React.FC = () => {
     await refreshUserScopedData(sid);
   };
 
-  const handleToggleMic = async () => {
-    // Enable browser WebRTC hardware/DSP noise suppression for noisy mine/plant areas
-    if (!micActive && navigator.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            noiseSuppression: true,
-            echoCancellation: true,
-            autoGainControl: true,
-            channelCount: 1,
-          },
-        });
-        // Release probe track once DSP constraints are negotiated
-        stream.getTracks().forEach((t) => t.stop());
-      } catch {
-        // Proceed gracefully on non-HTTPS or simulated audio environments
-      }
-    }
+  const speakInLanguage = (text: string, locale = 'en-IN') => {
+    if (!('speechSynthesis' in window) || !text) return;
+    const clean = text.replace(/[*#`>-]/g, ' ').replace(/\s+/g, ' ').trim();
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = locale;
+    const voices = window.speechSynthesis.getVoices();
+    const matched = voices.find((v) => v.lang.toLowerCase().startsWith(locale.split('-')[0].toLowerCase()));
+    if (matched) utter.voice = matched;
+    window.speechSynthesis.speak(utter);
+  };
 
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setMicActive((v) => !v);
-      return;
+  const handleSendVoiceAudio = async (audioBlob: Blob, signal?: AbortSignal) => {
+    if (!user) return;
+    const sid = activeSessionId || `SESS-${user.user_id}-${Date.now()}`;
+    if (!activeSessionId) setActiveSessionId(sid);
+    const res = await api.interactVoiceAudio(audioBlob, sid, 'CRUSHER-PANEL-04', signal);
+    if (res.language) setActiveLanguage(res.language);
+    if (res.visual_guide) setActiveGuide(res.visual_guide);
+    await refreshUserScopedData(sid);
+    if (res.reply) {
+      speakInLanguage(res.reply, res.bcp47_locale || 'en-IN');
     }
+    return res;
+  };
+
+  const handleToggleMic = async () => {
+    // If already listening -> stop recording & immediately send audio to Gemini all-language voice!
     if (micActive) {
       setMicActive(false);
+      try {
+        speechRecRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
       return;
     }
-    const rec = new SpeechRec();
-    rec.continuous = false;
-    rec.interimResults = false;
-    rec.onstart = () => setMicActive(true);
-    rec.onend = () => setMicActive(false);
-    rec.onresult = (e: any) => {
-      const res = e.results?.[0]?.[0];
-      const transcript = (res?.transcript || '').trim();
-      const conf = typeof res?.confidence === 'number' ? res.confidence : 1;
-      // Industrial ambient noise gate: skip low-confidence background rumble or 1-char noise bursts
-      if (!transcript || transcript.length < 2 || (conf > 0 && conf < 0.45)) return;
-      window.dispatchEvent(new CustomEvent('saathi-voice-transcript', { detail: transcript }));
-    };
-    rec.start();
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setSignalBanner('Live microphone requires HTTPS or localhost:8125 (run ssh -L 8125:localhost:8125). You can type in any language below!');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          noiseSuppression: true,
+          echoCancellation: true,
+          autoGainControl: true,
+          channelCount: 1,
+        },
+      });
+      mediaStreamRef.current = stream;
+      audioChunksRef.current = [];
+      setLiveCaption('');
+      setMicActive(true);
+
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const captionSnapshot = liveCaption;
+        setLiveCaption('');
+        if (blob.size > 400) {
+          window.dispatchEvent(new CustomEvent('saathi-voice-audio', { detail: { blob, caption: captionSnapshot } }));
+        }
+      };
+      recorder.start();
+
+      // Parallel live browser captions so the user sees their words in real time as they speak
+      const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (SpeechRec) {
+        try {
+          const rec = new SpeechRec();
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.onresult = (e: any) => {
+            let text = '';
+            for (let i = 0; i < e.results.length; i++) {
+              text += e.results[i][0]?.transcript || '';
+            }
+            if (text.trim()) setLiveCaption(text.trim());
+          };
+          speechRecRef.current = rec;
+          rec.start();
+        } catch {
+          // Audio recording still works natively in all languages via Gemini!
+        }
+      }
+    } catch {
+      setMicActive(false);
+      setSignalBanner('Microphone permission denied or requires localhost/HTTPS. Type in any language below!');
+    }
   };
 
   const handleSelectGuideAction = async (action: string) => {
@@ -361,7 +424,9 @@ export const App: React.FC = () => {
             geoContext={geoContext}
             uiTier={uiTier}
             micActive={micActive}
+            liveCaption={liveCaption}
             onToggleMic={handleToggleMic}
+            onSendVoiceAudio={handleSendVoiceAudio}
             onUseRealGPS={handleUseRealGPS}
             onLogin={handleLogin}
             onLogout={handleLogout}
@@ -528,7 +593,9 @@ export const App: React.FC = () => {
                   geoContext={geoContext}
                   uiTier={uiTier}
                   micActive={micActive}
+                  liveCaption={liveCaption}
                   onToggleMic={handleToggleMic}
+                  onSendVoiceAudio={handleSendVoiceAudio}
                   onUseRealGPS={handleUseRealGPS}
                   onLogin={handleLogin}
                   onLogout={handleLogout}
@@ -576,7 +643,9 @@ export const App: React.FC = () => {
                 geoContext={geoContext}
                 uiTier={uiTier}
                 micActive={micActive}
+                liveCaption={liveCaption}
                 onToggleMic={handleToggleMic}
+                onSendVoiceAudio={handleSendVoiceAudio}
                 onUseRealGPS={handleUseRealGPS}
                 onLogin={handleLogin}
                 onLogout={handleLogout}

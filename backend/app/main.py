@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app.agents.orchestrator import confirm_and_log_ticket_turn, run_media_orchestrator_turn, run_orchestrator_turn
+from app.agents.orchestrator import confirm_and_log_ticket_turn, run_media_orchestrator_turn, run_orchestrator_turn, run_voice_audio_turn
 from app.agents.trace_bus import trace_bus
 from app.auth.router import get_current_user, router as auth_router
 from app.config import FRONTEND_DIST_DIR, GENERATED_CACHE_DIR, RUN_MODE, SAMPLE_MEDIA_DIR, load_brand_config
@@ -89,6 +89,24 @@ async def interact(body: InteractRequest, user: dict[str, Any] = Depends(get_cur
         photo_label=body.photo_label,
         photo_url=body.photo_url,
         asset_id=body.asset_id,
+    )
+
+
+@app.post("/api/interact/voice")
+async def interact_voice(
+    audio: UploadFile = File(...),
+    session_id: str = Form(default="SESS-INIT-101"),
+    asset_id: str = Form(default="CRUSHER-PANEL-04"),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Real-time all-language voice audio endpoint (auto-detects language & replies in exact same language)."""
+    raw = await audio.read()
+    return await run_voice_audio_turn(
+        user=user,
+        session_id=session_id,
+        audio_bytes=raw,
+        mime_type=audio.content_type or "audio/webm",
+        asset_id=asset_id,
     )
 
 

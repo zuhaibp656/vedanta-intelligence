@@ -55,7 +55,9 @@ interface Props {
   geoContext: GeoContext | null;
   uiTier: 'full' | 'lite';
   micActive: boolean;
+  liveCaption?: string;
   onToggleMic: () => void;
+  onSendVoiceAudio: (audioBlob: Blob, signal?: AbortSignal) => Promise<any>;
   onUseRealGPS: () => void;
   onLogin: (email: string, password: string) => Promise<void>;
   onLogout: () => void;
@@ -193,7 +195,9 @@ export const MobileApp: React.FC<Props> = ({
   defaultSchematic,
   geoContext,
   micActive,
+  liveCaption = '',
   onToggleMic,
+  onSendVoiceAudio,
   onUseRealGPS,
   onLogin,
   onLogout,
@@ -216,6 +220,7 @@ export const MobileApp: React.FC<Props> = ({
   const [loginErr, setLoginErr] = useState('');
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
+  const [pendingUserMsg, setPendingUserMsg] = useState<string | null>(null);
   const [stoppedNotice, setStoppedNotice] = useState(false);
   const [showCaptureSheet, setShowCaptureSheet] = useState(false);
   const [uploadedPreview, setUploadedPreview] = useState<{ url: string; isVideo: boolean; name: string } | null>(null);
@@ -275,10 +280,31 @@ export const MobileApp: React.FC<Props> = ({
       const transcript = (ev as CustomEvent<string>).detail;
       if (transcript) handleSend(transcript);
     };
+    const onVoiceAudio = async (ev: Event) => {
+      const detail = (ev as CustomEvent<{ blob: Blob; caption?: string }>).detail;
+      if (!detail?.blob || sending) return;
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      setStoppedNotice(false);
+      setPendingUserMsg(detail.caption?.trim() || '🎙️ Listening & transcribing your voice...');
+      setSending(true);
+      setDrawerView('none');
+      try {
+        await onSendVoiceAudio(detail.blob, ctrl.signal);
+      } catch (err: any) {
+        if (err?.name === 'AbortError') setStoppedNotice(true);
+      } finally {
+        abortRef.current = null;
+        setPendingUserMsg(null);
+        setSending(false);
+      }
+    };
     window.addEventListener('saathi-voice-transcript', onVoice);
+    window.addEventListener('saathi-voice-audio', onVoiceAudio);
     return () => {
       window.removeEventListener('saathi-android-nav', onNav);
       window.removeEventListener('saathi-voice-transcript', onVoice);
+      window.removeEventListener('saathi-voice-audio', onVoiceAudio);
     };
   });
 
@@ -458,6 +484,7 @@ export const MobileApp: React.FC<Props> = ({
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setStoppedNotice(false);
+    setPendingUserMsg(txt);
     setSending(true);
     setInputText('');
     setShowCaptureSheet(false);
@@ -470,6 +497,7 @@ export const MobileApp: React.FC<Props> = ({
       if (err?.name === 'AbortError') setStoppedNotice(true);
     } finally {
       abortRef.current = null;
+      setPendingUserMsg(null);
       setSending(false);
     }
   };
@@ -949,9 +977,15 @@ export const MobileApp: React.FC<Props> = ({
                 </button>
               </div>
               <div className="mt-4 text-xs font-bold text-[#0f172a]">
-                {micActive ? 'Listening (Noise Filter Active)...' : 'Tap Orb to Speak'}
+                {micActive ? 'Listening — Tap Orb Again to Send' : 'Tap Orb to Speak'}
               </div>
-              <div className="text-[11px] text-[#64748b] mt-0.5">English • हिंदी • ଓଡ଼ିଆ • অসমীয়া</div>
+              {micActive && liveCaption ? (
+                <div className="mt-2 px-3.5 py-2 rounded-2xl bg-white/95 border border-[#bfdbfe] text-xs font-semibold text-[#003d73] shadow-xs max-w-[290px]">
+                  “{liveCaption}”
+                </div>
+              ) : (
+                <div className="text-[11px] text-[#64748b] mt-0.5">Auto-detects English • हिंदी • ଓଡ଼ିଆ • অসমীয়া • தமிழ்</div>
+              )}
             </div>
 
             {/* BIG Prominent Camera / 10s Video Hero Action (sits cleanly above the bottom chat bar) */}
@@ -1275,6 +1309,22 @@ export const MobileApp: React.FC<Props> = ({
                   )}
               </div>
             ))}
+
+            {/* Optimistic User Bubble Shown IMMEDIATELY While VI Responds (Never a Blank Screen!) */}
+            {pendingUserMsg && (
+              <div className="flow-card rounded-3xl p-3.5 text-xs leading-relaxed bg-[#0f172a] text-white ml-8 shadow-sm">
+                <div className="text-[10px] font-bold opacity-70 mb-1">
+                  {user.full_name.split(' ')[0]} • Auto
+                </div>
+                <div className="font-medium">{pendingUserMsg}</div>
+              </div>
+            )}
+
+            {micActive && liveCaption && (
+              <div className="flow-card rounded-2xl px-3.5 py-2 bg-[#eff6ff] border border-[#bfdbfe] text-xs text-[#003d73] font-semibold">
+                🎙️ “{liveCaption}” <span className="text-[10px] text-[#64748b] font-normal">(tap mic to send)</span>
+              </div>
+            )}
 
             {sending && (
               <div className="flow-card bg-white/95 border border-[#e2e8f0] rounded-3xl px-4 py-3 text-xs text-[#475569] flex items-center justify-between gap-2 shadow-2xs">

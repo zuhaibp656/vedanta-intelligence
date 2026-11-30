@@ -185,6 +185,19 @@ export const api = {
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   },
+
+  interactVoiceAudio: async (audioBlob: Blob, sessionId: string, assetId = 'CRUSHER-PANEL-04', signal?: AbortSignal) => {
+    const fd = new FormData();
+    fd.append('audio', audioBlob, 'voice.webm');
+    fd.append('session_id', sessionId);
+    fd.append('asset_id', assetId);
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch('/api/interact/voice', { method: 'POST', headers, body: fd, signal });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
 };
 
 export function requestBrowserGPS(): Promise<{ lat: number; lon: number }> {
