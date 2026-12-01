@@ -254,7 +254,8 @@ export const MobileApp: React.FC<Props> = ({
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [confirmedTickets, setConfirmedTickets] = useState<Record<number, 'confirmed' | 'dismissed'>>({});
   const [confirmingTicketIdx, setConfirmingTicketIdx] = useState<number | null>(null);
-  const [expandedVideoIdx, setExpandedVideoIdx] = useState<number | null>(null);
+  const [collapsedVideoIdx, setCollapsedVideoIdx] = useState<Record<number, boolean>>({});
+  const [activeVideoUrlByIdx, setActiveVideoUrlByIdx] = useState<Record<number, string>>({});
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const [visualError, setVisualError] = useState<string | null>(null);
   const [requestedVisualMode, setRequestedVisualMode] = useState<'none' | 'blueprint' | '3d'>('none');
@@ -1313,78 +1314,123 @@ export const MobileApp: React.FC<Props> = ({
                   </div>
                 )}
 
-                {/* Playable YouTube HSE Training Video & Printable PDF Manual Card */}
-                {m.sender === 'assistant' && m.metadata?.training_video && (
-                  <div className="mt-3 p-3 rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] space-y-2">
+                {/* Inline 3-View Technical CAD Blueprint Preview (Shown Immediately Without Extra Clicks!) */}
+                {m.sender === 'assistant' && m.metadata?.blueprint_preview?.image_url && (
+                  <div className="mt-3 p-2.5 rounded-2xl bg-[#f8fafc] border border-[#cbd5e1] space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-7 h-7 rounded-xl bg-[#fce8e6] text-[#ea4335] flex items-center justify-center shrink-0">
-                          <Video className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-[#0f172a] truncate">{m.metadata.training_video.title}</div>
-                          <div className="text-[9.5px] text-[#64748b]">
-                            {m.metadata.training_video.source} • {m.metadata.training_video.duration}
-                          </div>
-                        </div>
+                      <div className="text-[10.5px] font-extrabold text-[#003d73] truncate">
+                        📐 {m.metadata.blueprint_preview.title || '3-View Technical CAD Blueprint'}
                       </div>
-                      <button
-                        onClick={() => setExpandedVideoIdx(expandedVideoIdx === idx ? null : idx)}
-                        className="px-2.5 py-1 rounded-full bg-[#ea4335] text-white text-[10px] font-bold hover:bg-[#c5221f] cursor-pointer shrink-0"
+                      <a
+                        href={m.metadata.blueprint_preview.image_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[9.5px] font-bold text-[#00529B] hover:underline shrink-0"
                       >
-                        {expandedVideoIdx === idx ? 'Hide' : '▶ Watch'}
-                      </button>
+                        Zoom ↗
+                      </a>
                     </div>
-                    {expandedVideoIdx === idx && (
-                      <div className="rounded-xl bg-[#0f172a] text-white p-2.5 space-y-2 flow-card">
-                        {m.metadata.training_video.embed_url ? (
-                          <div className="w-full aspect-video rounded-lg overflow-hidden bg-black">
-                            <iframe
-                              src={m.metadata.training_video.embed_url}
-                              title={m.metadata.training_video.title}
-                              className="w-full h-full border-0"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                            />
-                          </div>
-                        ) : null}
-                        {Array.isArray(m.metadata.training_video.secondary_videos) && m.metadata.training_video.secondary_videos.length > 0 && (
-                          <div className="space-y-1.5 pt-1">
-                            <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#93c5fd]">
-                              More Demo Training Videos
-                            </div>
-                            {m.metadata.training_video.secondary_videos.map((sv: any, svi: number) => (
-                              <a
-                                key={svi}
-                                href={String(sv.embed_url || '').replace('/embed/', '/watch?v=')}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="block px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] text-white font-semibold"
-                              >
-                                ▶ {sv.title} ↗
-                              </a>
-                            ))}
-                          </div>
-                        )}
-                        <ul className="space-y-1 pt-1">
-                          {(m.metadata.training_video.chapters || []).map((ch: string, ci: number) => (
-                            <li key={ci} className="text-[10px] text-[#cbd5e1]">• {ch}</li>
-                          ))}
-                        </ul>
-                        {m.metadata.training_video.pdf_url && (
-                          <a
-                            href={m.metadata.training_video.pdf_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#00529B] text-white text-[10px] font-bold hover:bg-[#003d73]"
-                          >
-                            <FileText className="w-3 h-3" /> Open Printable PDF Manual ↗
-                          </a>
-                        )}
-                      </div>
+                    <a href={m.metadata.blueprint_preview.image_url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-[#e2e8f0] bg-white">
+                      <img
+                        src={m.metadata.blueprint_preview.image_url}
+                        alt={m.metadata.blueprint_preview.title || 'Technical Blueprint'}
+                        className="w-full h-auto object-contain block"
+                      />
+                    </a>
+                    {m.metadata.blueprint_preview.caption && (
+                      <div className="text-[9.5px] text-[#475569]">{m.metadata.blueprint_preview.caption}</div>
                     )}
                   </div>
                 )}
+
+                {/* Internal Vedanta HSE Training Library Video Player (Auto-Expanded & In-Place Switcher — Zero External Branding!) */}
+                {m.sender === 'assistant' && m.metadata?.training_video && (() => {
+                  const tv = m.metadata.training_video;
+                  const isOpen = !collapsedVideoIdx[idx];
+                  const curUrl = activeVideoUrlByIdx[idx] || tv.embed_url;
+                  const allClips = [
+                    { title: tv.title, embed_url: tv.embed_url },
+                    ...(Array.isArray(tv.secondary_videos) ? tv.secondary_videos : []),
+                  ].filter((c) => Boolean(c.embed_url));
+                  return (
+                    <div className="mt-3 p-3 rounded-2xl bg-[#f8fafc] border border-[#bfdbfe] space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-xl bg-[#00529B] text-white flex items-center justify-center shrink-0">
+                            <Video className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-[#003d73] truncate">{tv.title}</div>
+                            <div className="text-[9.5px] text-[#00A651] font-semibold">
+                              Vedanta HSE Training Library • {tv.video_id} • {tv.duration}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setCollapsedVideoIdx((p) => ({ ...p, [idx]: isOpen }))}
+                          className="px-2.5 py-1 rounded-full bg-[#e8f0fe] text-[#00529B] text-[10px] font-bold hover:bg-[#d2e3fc] cursor-pointer shrink-0"
+                        >
+                          {isOpen ? 'Hide' : '▶ Play'}
+                        </button>
+                      </div>
+                      {isOpen && (
+                        <div className="rounded-xl bg-[#0f172a] text-white p-2.5 space-y-2 flow-card">
+                          {curUrl && (
+                            <div className="w-full aspect-video rounded-lg overflow-hidden bg-black">
+                              <iframe
+                                src={curUrl}
+                                title={tv.title}
+                                className="w-full h-full border-0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          )}
+                          {allClips.length > 1 && (
+                            <div className="space-y-1 pt-0.5">
+                              <div className="text-[9px] font-bold uppercase tracking-wider text-[#93c5fd]">
+                                Vedanta HSE Video Modules (Tap to Switch)
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {allClips.map((clip, ci) => {
+                                  const active = curUrl === clip.embed_url;
+                                  return (
+                                    <button
+                                      key={ci}
+                                      onClick={() => setActiveVideoUrlByIdx((p) => ({ ...p, [idx]: clip.embed_url }))}
+                                      className={`px-2 py-1 rounded-lg text-[9.5px] font-bold cursor-pointer transition ${
+                                        active
+                                          ? 'bg-[#00A651] text-white'
+                                          : 'bg-white/10 text-[#e2e8f0] hover:bg-white/20'
+                                      }`}
+                                    >
+                                      ▶ {clip.title.slice(0, 38)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                          <ul className="space-y-1 pt-0.5">
+                            {(tv.chapters || []).map((ch: string, ci: number) => (
+                              <li key={ci} className="text-[10px] text-[#cbd5e1]">• {ch}</li>
+                            ))}
+                          </ul>
+                          {tv.pdf_url && (
+                            <a
+                              href={tv.pdf_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#00529B] text-white text-[10px] font-bold hover:bg-[#003d73]"
+                            >
+                              <FileText className="w-3 h-3" /> Open Vedanta SOP Manual (PDF) ↗
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Grounded Enterprise & Live Web Source Citations */}
                 {m.sender === 'assistant' && Array.isArray(m.metadata?.sources) && m.metadata.sources.length > 0 && (

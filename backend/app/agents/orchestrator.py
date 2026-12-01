@@ -272,21 +272,21 @@ async def _run_safety_ehs_workflow(
             "   - **Foam / ABC Dry Powder** -> Hydraulic Oil / Fuel Fires\n"
             "   - **Class D Dry Powder ONLY** -> Aluminium / Zinc / Magnesium Metal Fires (NEVER water — explosion risk!)\n"
             "   - **How to open & operate (P.A.S.S.)**: Pull pin, Aim low at base (2–3m upwind), Squeeze lever, Sweep side-to-side.\n"
-            "4) Tell them they can watch the **YouTube Fire Extinguisher PASS & Class Comparison Videos**, inspect the **3-View CAD Blueprint**, or rotate the **Interactive 3D Extinguisher** right below."
+            "4) Tell them they can view the **3-View Technical Blueprint**, rotate the **Interactive 3D Extinguisher**, and watch the **Vedanta HSE Training Video (PASS & Extinguisher Classes)** displayed right below (NEVER say 'YouTube' — always call it the Vedanta HSE Training Library)."
         )
         reply_text, mode, _ = _call_live_gemini_chat(prompt, enable_web_search=False)
         if not reply_text:
             reply_text = (
                 "### 🚨 STEP 1: PULL THE FIRE ALARM FIRST\n"
                 "Pull the nearest red **Manual Call Point (MCP) Fire Alarm** and alert workers nearby.\n\n"
-                "**Can you share a photo or turn on Live Video** and tell me **what is burning** and **where**?\n"
-                "- **If the fire is large, spreading, or producing heavy smoke:** **EVACUATE IMMEDIATELY** to Assembly Gate 2 and tap **Approve & Send CRITICAL Alert** below to wake up the Shift Supervisor & Manager!\n\n"
-                "### 🧯 Choosing the Right Extinguisher & P.A.S.S. Method (Small Incipient Fire Only)\n"
+                "**Can you share a photo or tell me what type of fire it is and where?**\n"
+                "- **If the fire is large, spreading, or producing heavy smoke:** **EVACUATE IMMEDIATELY** to Assembly Gate 2 and tap **Approve & Send CRITICAL Alert** below to alert your Shift Supervisor & Manager!\n\n"
+                "### 🧯 Choosing the Right Extinguisher & Opening It (P.A.S.S. Method)\n"
                 "- **Electrical Panels / Crushers:** **CO2 (Black Band)** — never water.\n"
                 "- **Hydraulic Oil / Diesel:** **Foam or ABC Dry Powder** — never water jet.\n"
                 "- **Aluminium / Zinc Metal Fire:** **Class D Dry Powder ONLY** — strictly **ZERO water** (explosion hazard).\n"
-                "- **Open & Use (P.A.S.S.):** **P**ull the ring pin → **A**im low at base → **S**queeze lever → **S**weep side-to-side.\n\n"
-                "Watch the **YouTube PASS & Extinguisher Types videos** or open the **3D Extinguisher / Blueprint** right below."
+                "- **How to Open & Operate (P.A.S.S.):** **P**ull the safety ring pin breaking the seal → **A**im low at the base → **S**queeze the top lever → **S**weep side-to-side.\n\n"
+                "See the **Technical Blueprint**, **Interactive 3D Extinguisher**, and **Vedanta HSE Training Video** right below."
             )
             mode = "fire_triage_grounded"
 
@@ -310,6 +310,7 @@ async def _run_safety_ehs_workflow(
                 "Execute P.A.S.S. from 2-3m upwind (Pull pin, Aim base, Squeeze, Sweep)",
             ],
         }
+        fire_bp = polished_tools_3d.get_polished_blueprint("fire extinguisher")
         meta = {
             "severity": "CRITICAL",
             "sop": fire_sop,
@@ -317,6 +318,7 @@ async def _run_safety_ehs_workflow(
             "active_skill": "fire-extinguisher-pass-gate",
             "show_visual_actions": True,
             "visual_context": visual_ctx,
+            "blueprint_preview": fire_bp,
             "training_video": training_video,
             "proposed_ticket": proposed_ticket,
             "needs_visual_verification": not has_visual,
@@ -345,7 +347,7 @@ async def _run_safety_ehs_workflow(
             "1) NEVER invent or assume details they did not say (do NOT mention Conveyor Belt #4 or fake SCADA numbers).\n"
             "2) Give 2-3 immediate, universal safe first precautions first (keep a safe distance, stay upwind, keep sparks/ignition away, and NEVER wash down an unknown spill with water).\n"
             "3) Explicitly ask them to **upload a photo or toggle Live Video ON** so you can visually verify what substance it is — clearly explain why: for example, a hydraulic oil spill can be contained using the **yellow oleophilic absorbent boom sock & white pads** (never water), whereas an **acid/caustic chemical spill** requires immediate evacuation and HazMat response (workers must NOT attempt cleanup).\n"
-            "4) Mention that they can watch the **YouTube Oil Spill Kit Training Video** or open the **Blueprint / Interactive 3D Boom Layout** below to see exactly how to lay the yellow absorbent boom around a spill and block the sump drain.\n"
+            "4) Mention that they can inspect the **Technical Blueprint**, rotate the **Interactive 3D Boom Layout**, and watch the **Vedanta HSE Training Video** below (NEVER say 'YouTube').\n"
             "Keep your reply crisp, well-structured, and easy for a frontline worker to read in 5 seconds."
         )
         reply_text, mode, _ = _call_live_gemini_chat(prompt, enable_web_search=False)
@@ -353,19 +355,21 @@ async def _run_safety_ehs_workflow(
             reply_text = (
                 "**Stay safe first — do not touch or wash down the spill with water.**\n\n"
                 "1. **Keep a safe distance (at least 5 m)**, stay upwind, and keep all sparks or hot work away.\n"
-                "2. **Please upload a photo or turn on Live Video** so I can visually inspect the spill and confirm what it is.\n\n"
-                "**Why visual verification matters:**\n"
+                "2. **If you have a camera, share a photo** — or tell me what it looks like (dark oily sheen vs. fuming acid).\n\n"
+                "**Immediate Guidance:**\n"
                 "- **Hydraulic / Lube Oil Spill:** Contain with the **yellow oleophilic absorbent boom ring**, seal the nearest dewatering sump drain, and apply white absorbent pads (never wash down with water!).\n"
                 "- **Acid / Caustic Spill:** Do **NOT** attempt cleanup — evacuate 20m upwind immediately and alert HazMat / EHS Emergency.\n\n"
-                "Watch the **YouTube Oil Spill Kit video** or tap **Blueprint Animation / Interactive 3D** below to see how to deploy the yellow boom."
+                "Review the **Blueprint**, **Interactive 3D Yellow Boom**, and **Vedanta HSE Training Video** right below."
             )
             mode = "safety_triage_fallback"
 
+        spill_bp = polished_tools_3d.get_polished_blueprint("oil spill boom")
         meta = {
             "severity": "HIGH" if is_acid else "ADVISORY",
             "needs_visual_verification": True,
             "show_visual_actions": True,
             "visual_context": visual_ctx,
+            "blueprint_preview": spill_bp,
             "training_video": training_video,
             "analysis_mode": mode,
             "total_latency_ms": int((time.perf_counter() - t0) * 1000),

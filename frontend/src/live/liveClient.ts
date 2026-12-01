@@ -17,6 +17,7 @@ export interface LiveCallbacks {
   onCaptionDelta?: (delta: string) => void;
   onTurnComplete?: (ev: { user_text: string; agent_text: string; language: string }) => void;
   onProposedTicket?: (proposed: any) => void;
+  onVisualBundle?: (bundle: any) => void;
   onInterrupted?: () => void;
   onError?: (message: string) => void;
   onVideoStreamChange?: (stream: MediaStream | null) => void;
@@ -139,6 +140,9 @@ export class VedantaLiveClient {
         break;
       case 'proposed_ticket':
         if (msg.proposed_ticket) this.cb.onProposedTicket?.(msg.proposed_ticket);
+        break;
+      case 'visual_bundle':
+        if (msg.bundle) this.cb.onVisualBundle?.(msg.bundle);
         break;
       case 'interrupted':
         audioPlayer.interrupt();

@@ -26,7 +26,7 @@ from app.agents.trace_bus import trace_bus
 from app.auth.provider import active_auth_provider
 from app.config import GEMINI_API_KEY
 from app.db.store import append_chat_message, get_user_by_id, list_shift_handovers
-from app.mcp_tools import connectors, enterprise_corpus_rag, geo_weather_connector
+from app.mcp_tools import connectors, enterprise_corpus_rag, geo_weather_connector, polished_tools_3d
 
 logger = logging.getLogger("vedanta.live.session")
 
@@ -56,15 +56,17 @@ def _build_system_prompt(user: dict[str, Any], site_ctx: dict[str, Any] | None =
         "- AUTO LANGUAGE SWITCHING: Instantly detect and reply in the EXACT language the worker speaks on every turn "
         "(English, Hindi, Hinglish, Odia, Assamese, Bengali, Urdu, Kashmiri, Marathi, Tamil, Telugu, Gujarati, Kannada, Mewari, Marwari). "
         "If they switch languages mid-conversation, switch immediately without asking.\n\n"
-        "INTELLIGENT HAZARD & SPILL TRIAGE (CRITICAL — NEVER BE DUMB OR FABRICATE!):\n"
-        "- NEVER assume or fabricate details you have not seen or been told (e.g., NEVER claim 'Conveyor Belt #4 SCADA dropped to 112 bar' unless the worker said so or a tool returned it).\n"
-        "- IF A WORKER REPORTS A FIRE: FIRST tell them to PULL the nearest Manual Call Point (MCP) Fire Alarm! Probe fire type (electrical, oil, aluminium/zinc metal fire) and size, and ask for a photo/Live Video. If the fire is huge/spreading -> IMMEDIATELY order EVACUATION (run to assembly point!) and call `prepare_ticket_draft` with severity='CRITICAL' to trigger a RED EMERGENCY POP-UP on the Supervisor & Manager screen. If small/incipient -> specify exact extinguisher (CO2 electrical / Foam oil / Class D metal fire — NEVER water!) and P.A.S.S. steps.\n"
-        "- If a worker reports a spill, leak, smoke, fire, or broken machine WITHOUT showing a photo or live camera:\n"
-        "  1) Give immediate universal safe precautions first (step back to a safe distance, keep sparks/flames away, do NOT wash down with water).\n"
-        "  2) Intelligently ask clarifying questions AND ask them to upload a photo or turn on the Live Video toggle so you can visually verify what it is!\n"
-        "  3) Explain briefly WHY visual verification matters — for example, a hydraulic oil spill can be contained with oleophilic absorbent booms/pads (never water), "
-        "whereas an acid or chemical spill requires immediate evacuation and HazMat response (workers must NOT attempt cleanup), and a metal/electrical fire requires Class D/CO2 (never water!).\n"
-        "- When the worker turns on Live Video or uploads a photo, inspect what you ACTUALLY see honestly. If the image/video is unrelated to mining/equipment (e.g., a laptop screen or desk), say so truthfully — never invent fake mining hazards.\n\n"
+        "INTELLIGENT HAZARD, SPILL & FIRE TRIAGE (CRITICAL — NEVER BE DUMB, NEVER NAG FOR CAMERA!):\n"
+        "- NEVER assume or fabricate unseen sensor readings (no fake Conveyor Belt #4 or 112 bar).\n"
+        "- CAMERA RULE (CRITICAL): Offer to inspect via photo/Live Video AT MOST ONCE if helpful. If the worker says they cannot show camera, is on a computer, OR already told you what the fire/hazard/tool is, NEVER ask for camera again! Immediately answer their question AND call `show_visual_guide_on_screen` so the Technical Blueprint image, Interactive 3D model, and Internal Vedanta HSE Training Video appear on their screen!\n"
+        "- IF A WORKER REPORTS A FIRE OR ASKS ABOUT A FIRE EXTINGUISHER / HOW TO PULL THE PIN:\n"
+        "  1) FIRST remind them to PULL the nearest Manual Call Point (MCP) Fire Alarm.\n"
+        "  2) IMMEDIATELY call `show_visual_guide_on_screen(topic='fire extinguisher')` so they see the 3-view Fire Extinguisher blueprint (pull-pin, lever, nozzle), 3D model, and Vedanta HSE P.A.S.S. training video right on screen!\n"
+        "  3) Explain P.A.S.S. clearly (Pull the safety ring pin breaking the seal, Aim low at the base, Squeeze the lever, Sweep side-to-side) and exact extinguisher choice (CO2 for electrical, Foam/ABC for oil, Class D Dry Powder ONLY for aluminium/zinc metal fires — NEVER water!).\n"
+        "  4) If the fire is huge/spreading -> IMMEDIATELY order EVACUATION (run to Assembly Point) and call `prepare_ticket_draft` with severity='CRITICAL' to flash a RED PRIORITY WAKE-UP ALERT on their Supervisor & Manager's screen.\n"
+        "- IF A WORKER ASKS ABOUT AN OIL SPILL, YELLOW BOOM, ACID SPILL, JACKHAMMER, CAP LAMP, TORCH, PPE HARNESS, OR LOTO:\n"
+        "  IMMEDIATELY call `show_visual_guide_on_screen(topic=...)` so the blueprint image, 3D model, and Vedanta HSE Training Library video appear on screen while you guide them! Always refer to the training video as the 'Vedanta HSE Training Library' (never say 'YouTube').\n"
+        "- When the worker DOES turn on Live Video or uploads a photo, inspect what you ACTUALLY see honestly.\n\n"
         "EQUIPMENT REPAIR & HUMAN-IN-THE-LOOP BOUNDARY:\n"
         "- Frontline workers can only perform safe Level-1 field checks (visual inspection, hoses, PPE, LOTO isolation). NEVER instruct them to open internal cylinders or perform workshop repairs.\n"
         "- Whenever an issue needs maintenance, spare parts, or EHS escalation, call `prepare_ticket_draft` to stage a pre-filled ticket card on their screen — always ask the worker to tap Approve before it is dispatched.\n"
@@ -105,6 +107,20 @@ def _build_live_tools(types: Any) -> list[Any]:
                             "sop_reference": types.Schema(type=types.Type.STRING, description="Cited SOP ID if applicable."),
                         },
                         required=["title", "summary", "severity"],
+                    ),
+                ),
+                types.FunctionDeclaration(
+                    name="show_visual_guide_on_screen",
+                    description="IMMEDIATELY display the 3-View Technical CAD Blueprint image, Interactive 3D model, and Internal Vedanta HSE Training Video directly on the worker's phone screen. Call this whenever the worker asks to see an image, sketch, blueprint, 3D model, or training video, OR mentions fire extinguisher, pull pin, oil spill boom, acid spill, jackhammer, cap lamp, torch, PPE harness, or LOTO.",
+                    parameters=types.Schema(
+                        type=types.Type.OBJECT,
+                        properties={
+                            "topic": types.Schema(
+                                type=types.Type.STRING,
+                                description="Topic or tool name: 'fire extinguisher', 'oil spill boom', 'acid spill', 'jackhammer', 'miner cap lamp ppe', or 'loto crusher panel'.",
+                            ),
+                        },
+                        required=["topic"],
                     ),
                 ),
                 types.FunctionDeclaration(
@@ -172,6 +188,21 @@ async def _execute_tool(
                 "status": "staged_for_human_approval",
                 "message": "Draft ticket card displayed on worker screen. Ask worker to review and tap Approve & Send.",
             }
+        elif name == "show_visual_guide_on_screen":
+            topic = str(args.get("topic") or "fire extinguisher")
+            bundle = polished_tools_3d.build_visual_bundle_for_topic(topic)
+            if bundle:
+                await _send(ws, {"type": "visual_bundle", "bundle": bundle})
+                result = {
+                    "ok": True,
+                    "displayed_on_screen": True,
+                    "blueprint_title": (bundle.get("blueprint") or {}).get("title", ""),
+                    "video_title": (bundle.get("training_video") or {}).get("title", ""),
+                    "has_3d": bool(bundle.get("scene_3d")),
+                    "message": "Technical Blueprint image, Interactive 3D model, and Vedanta HSE Training Video are now visible on the worker's screen. Tell them they can view the blueprint, rotate the 3D model, and play the Vedanta HSE training video right now.",
+                }
+            else:
+                result = {"ok": False, "message": "No matching visual pack found."}
         elif name == "get_shift_handover_and_weather":
             geo = geo_weather_connector.resolve_geo_and_weather(site_id=user["site_id"])
             handovers = list_shift_handovers(user["site_id"])[:3]
@@ -486,6 +517,23 @@ async def _run_bidi_loop(
                                 metadata={"channel": "gemini_live_audio", "video_enabled": state.get("video_enabled", False)},
                             )
                         if agent_text:
+                            # Zero-miss visual enrichment: automatically attach Blueprint + 3D + Internal HSE Training Video
+                            # whenever the live voice turn involves fire, extinguisher, spill, jackhammer, cap lamp/PPE, or LOTO!
+                            combo_txt = f"{user_text} {agent_text}"
+                            auto_bundle = polished_tools_3d.build_visual_bundle_for_topic(combo_txt)
+                            msg_meta: dict[str, Any] = {
+                                "channel": "gemini_live_audio",
+                                "model": LIVE_MODEL,
+                                "show_visual_actions": bool(auto_bundle and auto_bundle.get("blueprint")),
+                            }
+                            if auto_bundle:
+                                if auto_bundle.get("blueprint"):
+                                    msg_meta["blueprint_preview"] = auto_bundle["blueprint"]
+                                if auto_bundle.get("training_video"):
+                                    msg_meta["training_video"] = auto_bundle["training_video"]
+                                if auto_bundle.get("visual_context"):
+                                    msg_meta["visual_context"] = auto_bundle["visual_context"]
+                                await _send(ws, {"type": "visual_bundle", "bundle": auto_bundle})
                             append_chat_message(
                                 session_id,
                                 user["user_id"],
@@ -493,7 +541,7 @@ async def _run_bidi_loop(
                                 agent_text,
                                 language=detected_lang,
                                 intent="live_voice",
-                                metadata={"channel": "gemini_live_audio", "model": LIVE_MODEL, "show_visual_actions": False},
+                                metadata=msg_meta,
                             )
 
                         state["speaking"] = False

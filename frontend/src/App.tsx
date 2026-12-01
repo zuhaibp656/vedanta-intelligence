@@ -460,6 +460,29 @@ export const App: React.FC = () => {
           },
         ]);
       },
+      onVisualBundle: (bundle) => {
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last && last.intent === 'live_visual_bundle' && last.metadata?.visual_context?.machine_name === bundle?.visual_context?.machine_name) {
+            return prev;
+          }
+          return [
+            ...prev,
+            {
+              sender: 'assistant',
+              text: `Opened **${bundle?.blueprint?.title || bundle?.training_video?.title || 'Visual Safety Guide'}** from the Vedanta HSE Training Library.`,
+              language: activeLanguage,
+              intent: 'live_visual_bundle',
+              metadata: {
+                blueprint_preview: bundle?.blueprint || null,
+                training_video: bundle?.training_video || null,
+                visual_context: bundle?.visual_context || null,
+                show_visual_actions: Boolean(bundle?.blueprint || bundle?.scene_3d),
+              },
+            },
+          ];
+        });
+      },
       onInterrupted: () => {
         setLiveAgentCaption('');
       },
