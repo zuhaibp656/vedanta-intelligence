@@ -53,6 +53,12 @@ app.mount("/media/sample_media", StaticFiles(directory=str(SAMPLE_MEDIA_DIR)), n
 PDFS_DIR = DATA_DIR / "enterprise_lake" / "pdfs"
 PDFS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media/pdfs", StaticFiles(directory=str(PDFS_DIR)), name="enterprise_pdfs")
+DECK_DIR = DATA_DIR.parent.parent / "deck"
+DOCS_DIR = DATA_DIR.parent.parent / "docs"
+if DECK_DIR.exists():
+    app.mount("/deck", StaticFiles(directory=str(DECK_DIR), html=True), name="story_deck")
+if DOCS_DIR.exists():
+    app.mount("/docs", StaticFiles(directory=str(DOCS_DIR)), name="deck_docs")
 
 
 class InteractRequest(BaseModel):
