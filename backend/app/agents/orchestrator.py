@@ -17,7 +17,9 @@ CHAT_MODEL = "gemini-3.8-flash"
 
 _LANG_LOCALE_MAP = {
     "English": "en-IN",
+    "Hinglish": "hi-IN",
     "Hindi": "hi-IN",
+    "Hindi (Devanagari)": "hi-IN",
     "Odia": "or-IN",
     "Assamese": "as-IN",
     "Assamese / Bengali": "bn-IN",
@@ -29,11 +31,16 @@ _LANG_LOCALE_MAP = {
     "Kannada": "kn-IN",
     "Punjabi": "pa-IN",
     "Malayalam": "ml-IN",
+    "Urdu": "ur-IN",
 }
 
 
 def detect_language(text: str, default_lang: str = "English") -> str:
-    """Fast deterministic script/keyword language detector for live UI badge & multilingual demo."""
+    """Fast deterministic script/keyword language detector for instant live UI switching & Hinglish default."""
+    lower = text.lower()
+    wants_devanagari = any(
+        k in lower for k in ("write in hindi", "hindi script", "devanagari", "hindi mein likho", "हिंदी में लिखो", "हिन्दी में लिखो")
+    )
     for ch in text:
         code = ord(ch)
         if 0x0B00 <= code <= 0x0B7F:
@@ -41,7 +48,7 @@ def detect_language(text: str, default_lang: str = "English") -> str:
         if 0x0980 <= code <= 0x09FF:
             return "Assamese / Bengali"
         if 0x0900 <= code <= 0x097F:
-            return "Hindi"
+            return "Hindi (Devanagari)" if wants_devanagari else "Hinglish"
         if 0x0B80 <= code <= 0x0BFF:
             return "Tamil"
         if 0x0C00 <= code <= 0x0C7F:
@@ -51,14 +58,15 @@ def detect_language(text: str, default_lang: str = "English") -> str:
         if 0x0C80 <= code <= 0x0CFF:
             return "Kannada"
         if 0x0600 <= code <= 0x06FF:
-            return "Urdu / Kashmiri"
-    lower = text.lower()
+            return "Urdu"
     if any(w in lower for w in ("odia", "kemiti", "banda", "kaha", "karibi")):
         return "Odia"
-    if any(w in lower for w in ("kashmiri", "urdu", "shukriya", "janab")):
-        return "Urdu / Kashmiri"
-    if any(w in lower for w in ("kaise", "chalu", "tel gir", "khatra", "madad", "kya ", "nahi", "mera ", "hai ", "batao", "namaste", "thik hai", "karo")):
-        return "Hindi"
+    if any(w in lower for w in ("urdu", "shukriya", "janab")):
+        return "Urdu"
+    if wants_devanagari:
+        return "Hindi (Devanagari)"
+    if any(w in lower for w in ("kaise", "chalu", "tel gir", "khatra", "madad", "kya ", "nahi", "mera ", "hai ", "batao", "namaste", "thik hai", "karo", "aag ", "bujao", "bhai", "paani", "hinglish", "hindi")):
+        return "Hinglish"
     return default_lang
 
 
@@ -84,9 +92,10 @@ async def run_voice_audio_turn(
             client = genai.Client(api_key=GEMINI_API_KEY)
             prompt = (
                 "Listen carefully to this field worker's voice recording. Ignore any background industrial machinery or ambient noise. "
-                "Transcribe EXACTLY what the person said in the original spoken language (use native script for Hindi/Odia/Tamil/etc. or English if spoken in English). "
+                "Transcribe EXACTLY what the person said in the original spoken language. "
+                "HINGLISH DEFAULT FOR HINDI: If the speaker speaks Hindi or Hinglish, transcribe in clean Roman-script Hinglish (unless they explicitly asked to write in Devanagari Hindi). "
                 "Return ONLY valid JSON: "
-                '{"transcript": "...", "language": "English|Hindi|Odia|Assamese|Bengali|Tamil|Telugu|Marathi|Gujarati|Kannada|Punjabi|...", "bcp47_locale": "en-IN|hi-IN|or-IN|bn-IN|ta-IN|te-IN|mr-IN|..."}'
+                '{"transcript": "...", "language": "English|Hinglish|Hindi (Devanagari)|Odia|Assamese|Bengali|Tamil|Telugu|Marathi|Gujarati|Kannada|Punjabi|Urdu|...", "bcp47_locale": "en-IN|hi-IN|or-IN|bn-IN|ta-IN|te-IN|mr-IN|..."}'
             )
             resp = client.models.generate_content(
                 model=CHAT_MODEL,
@@ -163,8 +172,9 @@ async def run_orchestrator_turn(
         summary=f"Auto-detected {lang} • routing intent across specialist sub-agents",
     )
 
-    # 1. Safety / Hazard / Spill / Fire Contingency Sub-Agent
-    if any(k in combined for k in ("spill", "oil", "acid", "chemical", "leak", "hazard", "fire", "flame", "extinguisher", "smoke", "emergency", "aag", "tel gir", "ତେଲ")):
+    # 1. Safety / Hazard / Spill / Fire Contingency Sub-Agent (exclude routine PPE/cap-lamp/torch check queries!)
+    is_ppe_check = any(k in combined for k in ("cap lamp", "miner lamp", "emergency torch", "safety harness", "4-gas", "gas detector", "hard hat"))
+    if (not is_ppe_check) and any(k in combined for k in ("spill", "oil", "acid", "chemical", "leak", "hazard", "fire", "flame", "extinguisher", "smoke", "aag", "tel gir", "ତେଲ")):
         return await _run_safety_ehs_workflow(user, session_id, message, lang, asset_id, t0, photo_label=photo_label, photo_url=photo_url)
 
     # 2. Explicit Custom Task / Ticket Creation ("log a ticket", "create maintenance request", "report ...")
@@ -262,7 +272,8 @@ async def _run_safety_ehs_workflow(
 
         prompt = (
             f"You are Vedanta Intelligence (VI), an expert mining & smelter fire safety AI.\n"
-            f"Worker: {user['full_name']} ({user['role']}) at {user['site_name']}. Reply strictly in {lang}.\n"
+            f"Worker: {user['full_name']} ({user['role']}) at {user['site_name']}. Reply strictly in {lang} "
+            f"(if Hindi/Hinglish, write clean Roman-script Hinglish unless Devanagari Hindi was explicitly requested).\n"
             f"Worker message: \"{message}\" (visual_attached={has_visual}, photo_label='{photo_label}').\n"
             "Follow this EXACT fire response protocol:\n"
             "1) **FIRST**: Tell them to **PULL the nearest Manual Call Point (MCP) Fire Alarm** immediately and alert nearby crew!\n"
@@ -341,7 +352,7 @@ async def _run_safety_ehs_workflow(
         prompt = (
             f"You are Vedanta Intelligence (VI), an intelligent, safety-first field assistant for Vedanta mining operations.\n"
             f"Worker: {user['full_name']} ({user['role']}) at {user['site_name']}.\n"
-            f"Reply strictly in {lang}.\n"
+            f"Reply strictly in {lang} (if Hindi/Hinglish, write clean Roman-script Hinglish unless Devanagari Hindi was explicitly requested).\n"
             f"Worker said: \"{message}\"\n"
             "IMPORTANT: The worker has NOT uploaded a photo or turned on Live Video yet!\n"
             "1) NEVER invent or assume details they did not say (do NOT mention Conveyor Belt #4 or fake SCADA numbers).\n"
@@ -753,8 +764,9 @@ async def _run_general_ai_assistant_workflow(
         "2. Clearly state **When to Stop & Escalate to Workshop Maintenance** (tag out equipment if the issue persists or parts are worn/broken).\n"
         "3. Let them know you have **already pre-populated a SAP PM Repair Request** with their site, equipment model, symptoms, completed checks, and spare part BOM — they only need to approve it to route it to the workshop queue.\n"
         "Ground answers FIRST in the scattered Vedanta internal repositories below; pull any missing OEM manual specs via live Google Search. "
-        f"CRITICAL LANGUAGE RULE: Automatically match the exact language the worker used in WORKER MESSAGE (detected: {lang}). "
-        f"If they spoke/wrote in Hindi, Odia, Assamese, Bengali, Tamil, Telugu, Marathi, or any other language, reply STRICTLY in that exact same language (never switch back to English!). "
+        f"CRITICAL LANGUAGE RULE: Automatically and instantly match the language the worker used in WORKER MESSAGE (detected: {lang}). "
+        f"HINGLISH DEFAULT FOR HINDI: If the worker speaks/writes in Hindi or Hinglish, reply in clean, friendly Roman-script **Hinglish** (e.g. 'Pehle fire alarm pull karo...') UNLESS they explicitly ask to write in Devanagari Hindi script. "
+        f"For any other Gemini Live language (Odia, Bengali, Assamese, Tamil, Telugu, Marathi, Gujarati, Kannada, Urdu, English), switch immediately and reply in that language! "
         f"Keep the answer crisp, conversational, and well-structured.\n\n"
         f"LIVE WORKER CONTEXT:\n"
         f"- Worker: {user['full_name']} | Role: {user['role']} | Site: {user['site_name']} ({user['site_id']})\n"

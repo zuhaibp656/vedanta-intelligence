@@ -73,7 +73,7 @@
     .stage-wrap {
       height: calc(100vh - 60px);
       display: flex; align-items: center; justify-content: center;
-      padding: 18px 28px; position: relative; overflow: hidden;
+      padding: 12px 22px; position: relative; overflow: hidden;
       background:
         radial-gradient(circle at 82% 22%, rgba(66,133,244,0.13), transparent 42%),
         radial-gradient(circle at 14% 78%, rgba(52,168,83,0.11), transparent 38%),
@@ -94,7 +94,7 @@
       background: #fafcfb;
     }
     .slide {
-      width: 100%; max-width: 1320px; height: 100%; max-height: 736px;
+      width: 100%; max-width: 1680px; height: 100%; max-height: none;
       background: transparent; border: none; border-radius: 0; box-shadow: none;
       display: flex; flex-direction: column; justify-content: space-between;
       padding: 0; overflow: hidden;
@@ -117,12 +117,12 @@
       animation: slideSpring 0.22s ease both;
     }
 
-    /* Original Bento-Split Stage for Slides 1-6 (Story Left 62% | Rugged Android Right 38%) */
+    /* Full-Viewport Bento-Split Stage (Story Left 64% | Rugged Android Right 36%) */
     .slide-top { display: none; }
     .slide-bot { display: none; }
 
     .slide-mid {
-      flex: 1; display: grid; grid-template-columns: 1.48fr 0.92fr; gap: 28px;
+      flex: 1; display: grid; grid-template-columns: 1.58fr 0.84fr; gap: 22px;
       align-items: stretch; margin: 0; min-height: 0;
       animation: slideSpring 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) both;
     }
@@ -132,46 +132,47 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Left Editorial Bento Column */
+    /* Left Editorial Bento Column — Large Boardroom Typography */
     .bento-left {
       display: flex; flex-direction: column; justify-content: space-between;
-      gap: 16px; padding: 8px 4px;
+      gap: 14px; padding: 4px 2px; min-height: 0;
     }
     .hero-panel {
-      background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+      background: rgba(255,255,255,0.94); backdrop-filter: blur(10px);
       border: 1px solid rgba(66,133,244,0.22); border-radius: 22px;
-      padding: 24px 28px; box-shadow: 0 8px 28px rgba(66,133,244,0.08);
-      position: relative; overflow: hidden;
+      padding: 20px 26px; box-shadow: 0 8px 28px rgba(66,133,244,0.08);
+      position: relative; overflow: hidden; flex-shrink: 0;
     }
     .hero-panel::before {
       content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
       background: linear-gradient(90deg, #4285f4, #34a853, #fbbc04, #ea4335, #a142f4);
     }
-    .eyebrow-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .eyebrow-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
     .eyebrow-tag {
-      font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
       color: var(--emerald); background: var(--emerald-soft); border: 1px solid var(--emerald-bd);
-      padding: 4px 11px; border-radius: 8px;
+      padding: 5px 13px; border-radius: 9px;
     }
     .hero-metric {
-      display: inline-flex; align-items: baseline; gap: 7px;
+      display: inline-flex; align-items: baseline; gap: 8px;
       background: var(--copper-soft); border: 1px solid var(--copper-bd);
-      padding: 5px 13px; border-radius: 10px;
+      padding: 6px 15px; border-radius: 11px;
     }
-    .hero-metric b { font-size: 16px; font-weight: 800; color: var(--copper); }
-    .hero-metric span { font-size: 11px; font-weight: 600; color: #7c2d12; }
-    .hero-h1 { font-size: 27px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.22; color: var(--slate); }
+    .hero-metric b { font-size: 21px; font-weight: 800; color: var(--copper); }
+    .hero-metric span { font-size: 13px; font-weight: 700; color: #7c2d12; }
+    .hero-h1 { font-size: clamp(26px, 2.25vw, 36px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.18; color: var(--slate); }
 
     /* Stepped Flow Bento Cards */
     .flow-deck {
       background: #ffffff; border: 1px solid #dde4e1; border-radius: 22px;
-      padding: 20px 22px; box-shadow: 0 4px 20px rgba(15,23,42,0.035);
-      display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center;
+      padding: 20px 24px; box-shadow: 0 4px 20px rgba(15,23,42,0.04);
+      display: flex; flex-direction: column; gap: 15px; flex: 1; justify-content: center;
+      min-height: 0; overflow-y: auto;
     }
     .bento-footer {
-      background: #0f172a; color: #e2e8f0; border-radius: 16px;
-      padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      font-size: 12.5px; line-height: 1.45;
+      background: #0f172a; color: #f1f5f9; border-radius: 18px;
+      padding: 15px 22px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      font-size: 14.5px; line-height: 1.48; flex-shrink: 0;
     }
     .bento-footer strong { color: #5eead4; font-weight: 700; }
 
@@ -181,84 +182,86 @@
         radial-gradient(circle at 30% 20%, rgba(66,133,244,0.16), transparent 55%),
         radial-gradient(circle at 80% 80%, rgba(52,168,83,0.15), transparent 55%),
         radial-gradient(circle at 75% 20%, rgba(251,188,4,0.12), transparent 45%),
-        rgba(255,255,255,0.82);
+        rgba(255,255,255,0.85);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(66,133,244,0.22); border-radius: 26px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 20px; position: relative; overflow: hidden;
+      padding: 14px 18px; position: relative; overflow: hidden;
       box-shadow: 0 12px 32px rgba(66,133,244,0.09);
     }
     .phone {
-      width: 312px; height: 590px;
-      background: #18181b; border-radius: 38px; padding: 9px;
-      box-shadow: 0 26px 56px rgba(15, 23, 42, 0.24), inset 0 0 0 1.5px rgba(255,255,255,0.14);
+      height: min(675px, calc(100vh - 165px));
+      aspect-ratio: 412 / 790;
+      width: auto; max-width: 360px;
+      background: #18181b; border-radius: 40px; padding: 9px;
+      box-shadow: 0 26px 56px rgba(15, 23, 42, 0.25), inset 0 0 0 1.5px rgba(255,255,255,0.14);
       display: flex; flex-direction: column;
     }
     .phone-screen {
-      flex: 1; background: #ffffff; border-radius: 30px; overflow: hidden;
+      flex: 1; background: #ffffff; border-radius: 32px; overflow: hidden;
       display: flex; flex-direction: column; position: relative;
     }
     .real-shot-img {
       width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;
     }
     .frame-tabs {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 10px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px;
     }
     .frame-tab {
-      border: 1px solid #cbd5e1; background: rgba(255,255,255,0.92); color: #334155;
-      font-family: inherit; font-size: 10.5px; font-weight: 700; padding: 4px 10px;
+      border: 1px solid #cbd5e1; background: rgba(255,255,255,0.95); color: #334155;
+      font-family: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px;
       border-radius: 999px; cursor: pointer; transition: all 0.16s ease;
     }
     .frame-tab:hover { border-color: #00529B; color: #00529B; }
     .frame-tab.on { background: #00529B; border-color: #00529B; color: #ffffff; box-shadow: 0 2px 8px rgba(0,82,155,0.28); }
-    .story-step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .story-step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .story-step-card {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 13px 14px;
-      display: flex; flex-direction: column; gap: 5px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 7px;
     }
     .story-step-num {
-      font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #00529B;
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #00529B;
     }
-    .story-step-title { font-size: 13px; font-weight: 800; color: #0f172a; line-height: 1.25; }
-    .story-step-desc { font-size: 11.5px; color: #475569; line-height: 1.45; }
+    .story-step-title { font-size: 16px; font-weight: 800; color: #0f172a; line-height: 1.25; }
+    .story-step-desc { font-size: 14px; color: #334155; line-height: 1.5; }
     .story-quote {
       background: linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 100%);
-      border: 1px solid #bae6fd; border-left: 4px solid #00529B;
-      border-radius: 16px; padding: 14px 16px;
-      font-size: 13px; line-height: 1.55; color: #0f172a;
+      border: 1px solid #bae6fd; border-left: 5px solid #00529B;
+      border-radius: 18px; padding: 16px 20px;
+      font-size: 15.5px; line-height: 1.55; color: #0f172a;
     }
     .story-quote b { color: #003d73; }
     .timeline-row {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px;
     }
     .tl-node {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 13px; padding: 9px 10px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 11px 12px;
       cursor: pointer; transition: all 0.16s ease;
     }
-    .tl-node:hover, .tl-node.now { border-color: #00529B; background: #eff6ff; box-shadow: 0 3px 10px rgba(0,82,155,0.10); }
-    .tl-time { font-family: var(--mono); font-size: 10px; font-weight: 700; color: #00A651; }
-    .tl-lbl { font-size: 11px; font-weight: 800; color: #0f172a; margin-top: 2px; line-height: 1.25; }
-    .tl-sub { font-size: 10px; color: #64748b; margin-top: 2px; line-height: 1.25; }
+    .tl-node:hover, .tl-node.now { border-color: #00529B; background: #eff6ff; box-shadow: 0 3px 10px rgba(0,82,155,0.12); }
+    .tl-time { font-family: var(--mono); font-size: 11.5px; font-weight: 800; color: #00A651; }
+    .tl-lbl { font-size: 13.5px; font-weight: 800; color: #0f172a; margin-top: 3px; line-height: 1.25; }
+    .tl-sub { font-size: 11.5px; color: #475569; margin-top: 3px; line-height: 1.3; }
     .dialogue-box {
-      display: flex; flex-direction: column; gap: 8px;
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 15px 18px;
     }
     .dlg-worker {
       align-self: flex-start; background: #0f172a; color: #ffffff;
-      border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 11.5px; line-height: 1.4; max-width: 88%;
+      border-radius: 16px 16px 16px 4px; padding: 11px 15px; font-size: 14.5px; line-height: 1.48; max-width: 90%;
     }
     .dlg-vi {
-      align-self: flex-end; background: #ffffff; color: #0f172a; border: 1px solid #bfdbfe;
-      border-radius: 14px 14px 4px 14px; padding: 8px 12px; font-size: 11.5px; line-height: 1.4; max-width: 92%;
+      align-self: flex-end; background: #ffffff; color: #0f172a; border: 1.5px solid #bfdbfe;
+      border-radius: 16px 16px 4px 16px; padding: 11px 15px; font-size: 14.5px; line-height: 1.48; max-width: 94%;
     }
-    .tool-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .tool-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .tool-chip {
-      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 7px;
+      background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 10px;
       text-align: center; cursor: pointer; transition: all 0.16s ease;
     }
-    .tool-chip:hover, .tool-chip.on { border-color: #00529B; background: #eff6ff; }
-    .tool-chip img { width: 100%; height: 48px; object-fit: contain; border-radius: 6px; background: #fff; }
-    .tool-chip span { display: block; font-size: 9.5px; font-weight: 700; color: #0f172a; margin-top: 4px; line-height: 1.2; }
+    .tool-chip:hover, .tool-chip.on { border-color: #00529B; background: #eff6ff; box-shadow: 0 4px 12px rgba(0,82,155,0.12); }
+    .tool-chip img { width: 100%; height: 68px; object-fit: contain; border-radius: 8px; background: #fff; }
+    .tool-chip span { display: block; font-size: 12.5px; font-weight: 800; color: #0f172a; margin-top: 6px; line-height: 1.25; }
     .phone-status {
       height: 30px; padding: 0 16px; background: #ffffff;
       display: flex; align-items: center; justify-content: space-between;
@@ -481,11 +484,11 @@
       <div class="kicker">EXPORT DECK</div>
       <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;">Download Vedanta Intelligence (VI) Slides</h2>
       <p style="font-size:13px;color:var(--slate-2);margin-bottom:18px;line-height:1.5;">
-        Export all 7 slides (including the interactive architecture &amp; story flow) as a crisp 16:9 landscape PDF or offline HTML deck.
+        Export all 8 slides (including the interactive architecture &amp; Day-1 story flow) as a crisp 16:9 landscape PDF or offline HTML deck.
       </p>
       <div style="display:flex;flex-direction:column;gap:10px;">
         <button class="btn btn-primary" style="height:40px;justify-content:center;" onclick="exportAllSlidesPDF()">
-          📄 Export All 7 Slides as 16:9 PDF
+          📄 Export All 8 Slides as 16:9 PDF
         </button>
         <button class="btn" style="height:40px;justify-content:center;" onclick="downloadOfflineHtml()">
           🌐 Download Standalone HTML Deck (.html)
@@ -546,7 +549,7 @@
     };
 
     var frameChoice = {};
-    var selectedToolBp = 'bp_jackhammer_tex280pe.jpg';
+    var selectedToolBp = 'bp_oil_spill_boom_kit.jpg';
 
     function setFrame(sceneKey, imgSrc) {
       frameChoice[sceneKey] = imgSrc;
@@ -558,13 +561,28 @@
     }
 
     function realAppPhone(sceneKey, badgeTxt, frames) {
-      var activeSrc = frameChoice[sceneKey] || frames[0].src;
-      var activeObj = frames.find(function(f) { return f.src === activeSrc; }) || frames[0];
+      var activeKey = frameChoice[sceneKey] || frames[0].src;
+      var activeObj = frames.find(function(f) { return f.src === activeKey; }) || frames[0];
+      var screenContent = activeObj.type === 'video'
+        ? '<div style="height:100%;display:flex;flex-direction:column;background:#0f172a;color:#fff;">' +
+            '<div style="padding:12px 14px;background:#0b1220;border-bottom:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:space-between;">' +
+              '<div><div style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:#34d399;text-transform:uppercase;">Vedanta HSE Training Library</div>' +
+              '<div style="font-size:13px;font-weight:800;margin-top:2px;">' + activeObj.title + '</div></div>' +
+              '<span style="font-size:10px;font-weight:700;background:#00A651;color:#fff;padding:3px 8px;border-radius:999px;">Internal LMS</span>' +
+            '</div>' +
+            '<div style="flex:1;position:relative;background:#000;">' +
+              '<iframe src="https://www.youtube.com/embed/' + activeObj.videoId + '?rel=0&modestbranding=1&autoplay=1" title="' + activeObj.title + '" style="width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>' +
+            '</div>' +
+            '<div style="padding:12px 14px;background:#0b1220;font-size:11.5px;line-height:1.45;color:#cbd5e1;">' +
+              '<b style="color:#5eead4;">Live Inside Vedanta Intelligence (VI):</b> Frontline workers watch step-by-step HSE safety procedures directly inside chat while speaking in any Gemini Live language.' +
+            '</div>' +
+          '</div>'
+        : '<img class="real-shot-img" src="story_media/' + activeObj.src + '" alt="' + activeObj.label + '" />';
       return '<div class="device-stage">' +
-        '<div style="font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#00529B;background:#ffffff;border:1px solid #bfdbfe;padding:4px 11px;border-radius:999px;margin-bottom:9px;box-shadow:0 2px 8px rgba(0,82,155,0.08);">● REAL APP CAPTURE • ' + badgeTxt + '</div>' +
+        '<div style="font-size:11px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#00529B;background:#ffffff;border:1px solid #bfdbfe;padding:5px 13px;border-radius:999px;margin-bottom:9px;box-shadow:0 2px 8px rgba(0,82,155,0.08);">● REAL APP CAPTURE • ' + badgeTxt + '</div>' +
         '<div class="phone">' +
           '<div class="phone-screen">' +
-            '<img class="real-shot-img" src="story_media/' + activeObj.src + '" alt="' + activeObj.label + '" />' +
+            screenContent +
           '</div>' +
         '</div>' +
         '<div class="frame-tabs">' +
@@ -765,95 +783,96 @@
     }
 
     var SCENES = [
-      // 1. BEAUTIFUL DAY-1 HUMAN STORY OPENING
+      // 1. 06:30 AM — BEAUTIFUL DAY-1 HUMAN STORY OPENING + INSTANT LANGUAGE SWITCH
       {
         short: '06:30 Day 1',
         kicker: 'TODAY • 06:30 AM • A NEW JOINER\'S FIRST SHIFT',
         title: 'Today Is Ramesh\'s First Day on Site — And He\'s Not Alone.',
         kpiVal: '92,000',
         kpiLbl: 'Contractual Workers (85%)',
-        takeaway: '<strong>The Story Begins:</strong> Today Ramesh Majhi walks through the mine gate for the very first time. Follow his real Day-1 shift — every screen on the right is captured live from <strong>Vedanta Intelligence (VI)</strong>.',
+        takeaway: '<strong>The Story Begins:</strong> Ramesh Majhi walks through the mine gate for the very first time. Every screen on the right is captured live from <strong>Vedanta Intelligence (VI)</strong> — switching instantly across all Gemini Live languages.',
         left: function() {
-          return realAppPhone('s1', '06:30 AM • RAMESH OPENS VI', [
-            { src: '01b_home_voice_orb.png', label: '1. Voice Home' },
-            { src: 'story_01_onboarding.gif', label: '▶ Full Day-1 GIF' },
-            { src: '01a_login.png', label: '2. Quick Sign-In' },
-            { src: '01d_worker_profile.png', label: '3. Worker Profile' }
+          return realAppPhone('s1', '06:30 AM • INSTANT LANGUAGE SWITCH', [
+            { src: 'story_01_onboarding.gif', label: '▶ Day-1 Flow GIF' },
+            { src: '01b_home_voice_orb.png', label: 'Voice Home' },
+            { src: '01e_hinglish_instant.png', label: 'Instant Hinglish' },
+            { src: '01d_worker_profile.png', label: 'Worker Profile' }
           ]);
         },
         right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:13px;">' +
+          return '<div style="display:flex;flex-direction:column;gap:15px;">' +
             '<div class="story-quote">' +
-              '<b>“First day at Odisha Zone A. Heavy crushers, unfamiliar tools, and 200-page English manuals.”</b><br/>' +
-              'Across India\'s mining, aluminium &amp; zinc operations, <b>85% of the frontline crew (92,000 contractual vs. 12,000 permanent)</b> join with steep skill, language, and safety gaps. Instead of handing Ramesh a binder he cannot read, we put <b>Vedanta Intelligence (VI)</b> in his pocket.' +
+              '<b>“First day at Odisha Zone A. Heavy plant floors, strict safety rules, and 200-page English manuals.”</b><br/>' +
+              'Across India\'s mining, aluminium &amp; zinc sites, <b>85% of the frontline crew (92,000 contractual vs. 12,000 permanent)</b> join with steep skill, language, and safety gaps. Instead of handing Ramesh a binder he cannot read, we put <b>Vedanta Intelligence (VI)</b> in his pocket — ready in <b>every language Gemini Live supports</b>, switching instantly the moment he speaks (and replying in clean <b>Hinglish</b> by default when he speaks Hindi).' +
             '</div>' +
-            '<div style="font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#64748b;">FOLLOW RAMESH\'S FIRST SHIFT TODAY (CLICK ANY MOMENT TO JUMP):</div>' +
+            '<div style="font-size:12.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#64748b;">FOLLOW RAMESH\'S FIRST SHIFT TODAY (CLICK ANY CHAPTER):</div>' +
             '<div class="timeline-row">' +
-              '<div class="tl-node now" onclick="go(0)"><div class="tl-time">06:30 AM</div><div class="tl-lbl">Gate Entry</div><div class="tl-sub">Signs in, voice ready in Odia &amp; Hindi</div></div>' +
-              '<div class="tl-node" onclick="go(1)"><div class="tl-time">08:15 AM</div><div class="tl-lbl">Skill Gap</div><div class="tl-sub">Jackhammer icing — Level-1 help</div></div>' +
-              '<div class="tl-node" onclick="go(2)"><div class="tl-time">08:20 AM</div><div class="tl-lbl">Visual Guide</div><div class="tl-sub">3-View CAD, 3D &amp; YouTube demo</div></div>' +
-              '<div class="tl-node" onclick="go(3)"><div class="tl-time">10:15 AM</div><div class="tl-lbl">Compliance</div><div class="tl-sub">LOTO Safety Gate HOLD → PASS</div></div>' +
-              '<div class="tl-node" onclick="go(4)"><div class="tl-time">01:40 PM</div><div class="tl-lbl">Hazard &amp; Alert</div><div class="tl-sub">Oil/Fire triage → Manager Red Alert</div></div>' +
+              '<div class="tl-node now" onclick="go(0)"><div class="tl-time">06:30 AM</div><div class="tl-lbl">Gate Entry</div><div class="tl-sub">Instant language &amp; Hinglish switch</div></div>' +
+              '<div class="tl-node" onclick="go(1)"><div class="tl-time">07:00 AM</div><div class="tl-lbl">Pre-Shift PPE</div><div class="tl-sub">Cap lamp, 4-gas &amp; harness check</div></div>' +
+              '<div class="tl-node" onclick="go(2)"><div class="tl-time">09:15 AM</div><div class="tl-lbl">Safe Process</div><div class="tl-sub">General SOPs, CAD &amp; 3D guides</div></div>' +
+              '<div class="tl-node" onclick="go(3)"><div class="tl-time">10:30 AM</div><div class="tl-lbl">Compliance</div><div class="tl-sub">Active Safety Gate &amp; LOTO</div></div>' +
+              '<div class="tl-node" onclick="go(4)"><div class="tl-time">01:15 PM</div><div class="tl-lbl">Oil Spill</div><div class="tl-sub">In-phone Video &amp; 3D Boom</div></div>' +
+              '<div class="tl-node" onclick="go(5)"><div class="tl-time">02:30 PM</div><div class="tl-lbl">Fire &amp; Alert</div><div class="tl-sub">Alarm → PASS &amp; Red Alert</div></div>' +
             '</div>' +
-            capRow([['Odia • Hindi • Mewari • Urdu • Kashmiri', 'Auto Language Switch', 'em'], ['0.91s Natural Voice', 'Gemini Live PCM', 'in'], ['Live Video Switch OFF', 'Saves Cloud Tokens', 'co']]) +
+            capRow([['All Gemini Live Languages', 'Instant Auto-Switch + Hinglish Default', 'em'], ['0.91s Natural Voice', 'Gemini Live Real-Time PCM', 'in'], ['Live Video Switch OFF', 'Saves Cloud Tokens', 'co']]) +
           '</div>';
         }
       },
-      // 2. 08:15 AM — CLOSING THE SKILL GAP
+      // 2. 07:00 AM — PRE-SHIFT PPE, CAP LAMP & GAS DETECTOR PROCESS (CLOSING DAY-1 SKILL GAPS)
       {
-        short: '08:15 Skill Gap',
-        kicker: '08:15 AM • CHAPTER 02 • CLOSING THE SKILL GAP',
-        title: 'Unfamiliar Tool on Shift 1? Ramesh Just Speaks — VI Guides Safely.',
+        short: '07:00 Pre-Shift',
+        kicker: '07:00 AM • CHAPTER 02 • PRE-SHIFT PPE & GENERAL SAFETY CHECKS',
+        title: 'Before Stepping Onto the Floor, VI Walks Ramesh Through Pre-Shift PPE.',
         kpiVal: '0.91s',
-        kpiLbl: 'Natural Voice Reply',
-        takeaway: '<strong>Safe Skill-Gap Coaching:</strong> VI separates 2-minute safe Level-1 field checks from workshop-only repairs — never risking a Day-1 worker opening pressurized equipment.',
+        kpiLbl: 'Natural Voice Coaching',
+        takeaway: '<strong>Zero-Stress Day-1 Onboarding:</strong> New joiners verify their miner cap lamp, emergency torch, 4-gas detector, and safety harness in their own language — with 3D checks and HSE video right inside the phone.',
         left: function() {
-          return realAppPhone('s2', '08:15 AM • SKILL-GAP GUIDANCE', [
-            { src: 'story_02_skill_gap.png', label: '1. Level-1 Advice' },
-            { src: 'story_03_blueprint.png', label: '2. CAD Blueprint' },
-            { src: 'story_03_3d.png', label: '3. Interactive 3D' }
+          return realAppPhone('s2', '07:00 AM • PRE-SHIFT PPE & 3D', [
+            { src: 'story_ppe_process.gif', label: '▶ Live App + 3D GIF' },
+            { src: '02a_ppe_video_bp.png', label: 'HSE Video & SOP' },
+            { src: '02b_ppe_3d.png', label: 'Interactive 3D PPE' },
+            { type: 'video', src: 'vid_ppe', videoId: 'YCvYuqZjpgQ', title: 'Miner Cap Lamp, Torch & Harness Check', label: '▶ Play Video' }
           ]);
         },
         right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:12px;">' +
+          return '<div style="display:flex;flex-direction:column;gap:15px;">' +
             '<div class="dialogue-box">' +
-              '<div class="dlg-worker">🎙️ <b>Ramesh (Day 1):</b> “My Atlas Copco TEX 280PE jackhammer has weak impact blows and frost on the exhaust — what safe checks can I do?”</div>' +
-              '<div class="dlg-vi">✨ <b>Vedanta Intelligence (VI):</b> “Don\'t open the cylinder. Do 3 quick Level-1 checks: confirm 6.0 bar air, drain the water trap, and check the lubricator oil sight glass. If icing continues, tag it out — I\'ve already pre-filled your Workshop Repair Request.”</div>' +
+              '<div class="dlg-worker">🎙️ <b>Ramesh (Hinglish):</b> “Aaj mera first shift hai — underground cap lamp, emergency torch, 4-gas detector aur safety harness kaise check karoon?”</div>' +
+              '<div class="dlg-vi">✨ <b>Vedanta Intelligence (VI):</b> “Swagat hai Ramesh! 3 quick checks karo: (1) Cap lamp green charge &gt;90% aur reserve torch test karo, (2) 4-gas detector ko fresh air mein zero karke collar par clip karo (O2 20.9%), aur (3) Harness straps mein 2-finger fit check karo. Neeche 3D guide aur HSE training video open hai.”</div>' +
             '</div>' +
             stepCards([
-              { step: 'GROUNDED IN VEDANTA DOCS', title: 'Searches 5 Scattered Repos', desc: 'Pulls SharePoint SOPs, SAP PM history & OEM manuals instantly — zero guessing.', color: '#00529B' },
-              { step: 'LEVEL-1 SAFETY BOUNDARY', title: 'Protects New Joiners', desc: 'Clearly separates safe field checks from certified workshop-only repairs.', color: '#00A651' },
-              { step: 'HANDS-FREE MULTILINGUAL', title: 'Speaks Like a Colleague', desc: 'Auto-switches languages mid-sentence with natural human neural voice.', color: '#7c3aed' }
+              { step: 'GENERAL SHIFT PROCESSES', title: 'PPE, Lighting & Gas Checks', desc: 'Guides every Day-1 worker through helmet, cap lamp, reserve torch, 4-gas monitor & harness fit.', color: '#00529B' },
+              { step: 'HINGLISH BY DEFAULT', title: 'Natural Spoken & Written', desc: 'When a worker speaks Hindi, VI replies in easy Roman-script Hinglish unless Devanagari script is asked.', color: '#00A651' },
+              { step: 'VEDANTA HSE LIBRARY', title: 'Video + 3D Inside Chat', desc: 'Launches internal HSE training clips, 3-view CAD blueprints & interactive 3D without leaving the chat.', color: '#7c3aed' }
             ]) +
           '</div>';
         }
       },
-      // 3. 08:20 AM — VISUAL MASTERY (3-VIEW CAD BLUEPRINTS + 3D + YOUTUBE)
+      // 3. 09:15 AM — GENERAL OPERATIONS VISUAL MASTERY (NO JACKHAMMER — 4 GENERAL PROCESS BLUEPRINTS)
       {
-        short: '08:20 3D & Video',
-        kicker: '08:20 AM • CHAPTER 03 • SEEING BEATS READING',
-        title: 'One Tap Shows the Real 3-View CAD Blueprint, 3D Model & Training Video',
-        kpiVal: '5 Tools',
-        kpiLbl: 'Polished CAD + 3D + Video',
-        takeaway: '<strong>Built Once, Reused Across Every Shift:</strong> Whether it\'s a jackhammer, yellow oil boom, fire extinguisher, cap lamp, or LOTO padlock — Ramesh sees exactly what to touch.',
+        short: '09:15 Processes',
+        kicker: '09:15 AM • CHAPTER 03 • SEEING BEATS READING',
+        title: 'Complex Plant Processes Become Instant Blueprints, 3D Models & HSE Videos.',
+        kpiVal: '3-in-1',
+        kpiLbl: 'Blueprint + 3D + Video',
+        takeaway: '<strong>Built Once, Reused Across Every Shift:</strong> From spill containment and fire safety to underground PPE and crusher LOTO isolation — Ramesh sees the exact step visually in seconds.',
         left: function() {
-          return realAppPhone('s3', '08:20 AM • CAD BLUEPRINT & 3D', [
-            { src: 'story_03_visual_mastery.gif', label: '▶ Full Flow GIF' },
-            { src: 'story_03_blueprint.png', label: 'App Blueprint' },
-            { src: 'story_03_3d.png', label: 'App 3D View' },
-            { src: selectedToolBp, label: 'Full CAD Sheet' }
+          return realAppPhone('s3', '09:15 AM • VISUAL PROCESS GUIDES', [
+            { src: selectedToolBp, label: '3-View CAD Sheet' },
+            { src: '05e_oil_3d_boom.png', label: '3D Oil Boom' },
+            { src: '02b_ppe_3d.png', label: '3D PPE & Lamp' },
+            { src: '07b_fire_3d.png', label: '3D Fire P.A.S.S.' }
           ]);
         },
         right: function() {
           var tools = [
-            { f: 'bp_jackhammer_tex280pe.jpg', n: 'TEX 280PE Jackhammer' },
+            { f: 'bp_oil_spill_boom_kit.jpg', n: 'Oil Spill Boom Kit' },
             { f: 'bp_fire_extinguisher_pass.jpg', n: 'Fire Extinguisher PASS' },
-            { f: 'bp_oil_spill_boom_kit.jpg', n: 'Yellow Oil Spill Boom' },
             { f: 'bp_miner_cap_lamp_ppe.jpg', n: 'Cap Lamp, Torch & PPE' },
-            { f: 'bp_loto_crusher_panel.jpg', n: 'Crusher LOTO Kit' }
+            { f: 'bp_loto_crusher_panel.jpg', n: 'Crusher LOTO Process' }
           ];
-          return '<div style="display:flex;flex-direction:column;gap:12px;">' +
-            '<div style="font-size:11.5px;font-weight:700;color:#003d73;">Click any of our 5 Polished Demo Tools to preview its 3-View Orthographic CAD Blueprint:</div>' +
+          return '<div style="display:flex;flex-direction:column;gap:15px;">' +
+            '<div style="font-size:14.5px;font-weight:700;color:#003d73;">Click any General Mining &amp; Plant Process below to inspect its 3-View Engineering Blueprint on the phone:</div>' +
             '<div class="tool-strip">' +
               tools.map(function(t) {
                 var on = selectedToolBp === t.f ? ' on' : '';
@@ -862,23 +881,23 @@
               }).join('') +
             '</div>' +
             stepCards([
-              { step: '3-VIEW CAD BLUEPRINTS', title: 'True Engineering Drawings', desc: 'Front, side & rear technical drawings highlight latches, pull-pins, boom rings & cap lamp switches.', color: '#00529B' },
-              { step: 'INTERACTIVE 3D STUDIO', title: 'Rotate & Tap Parts Live', desc: 'Precision Three.js 3D scenes for Jackhammer, Oil Boom, Fire Extinguisher, Cap Lamp & LOTO Panel.', color: '#7c3aed' },
-              { step: 'PLAYABLE YOUTUBE VIDEOS', title: 'Watch Right Inside Chat', desc: 'Embedded training videos for Oil Spill Kits, Fire Extinguisher PASS & Class D, LOTO, Cap Lamps & Harnesses.', color: '#ea4335' }
+              { step: '3-VIEW CAD DRAWINGS', title: 'Clear Visual Callouts', desc: 'Orthographic engineering sheets highlight pull-pins, yellow boom rings, sump mats & LOTO padlocks.', color: '#00529B' },
+              { step: 'INTERACTIVE 3D STUDIO', title: 'Rotate & Tap Any Part', desc: 'Workers spin 3D models right on Android to see exactly what to turn, seal, or isolate safely.', color: '#7c3aed' },
+              { step: 'INTERNAL HSE VIDEOS', title: 'Watch Right Inside Chat', desc: 'Branded Vedanta HSE Training Library videos with timestamped SOP steps & downloadable PDFs.', color: '#ea4335' }
             ]) +
           '</div>';
         }
       },
-      // 4. 10:15 AM — ZERO-HARM COMPLIANCE & LOTO
+      // 4. 10:30 AM — ZERO-HARM COMPLIANCE GATE & LOTO SHIFT MEMORY
       {
-        short: '10:15 Compliance',
-        kicker: '10:15 AM • CHAPTER 04 • COMPLIANCE WITHOUT PAPERWORK',
-        title: 'Active Safety Gate Holds Work Until Every Step & LOTO Lock Is Verified',
+        short: '10:30 Compliance',
+        kicker: '10:30 AM • CHAPTER 04 • COMPLIANCE WITHOUT PAPERWORK',
+        title: 'Active Safety Gate Holds Work Until Every LOTO & SOP Step Is Verified.',
         kpiVal: 'HOLD→PASS',
         kpiLbl: 'Active Safety Gate',
-        takeaway: '<strong>Zero-Harm Compliance:</strong> Ramesh checks off every mandatory step by tap or voice (even wearing heavy gloves), and his Shift Handover Memory carries LOTO status straight to Shift B.',
+        takeaway: '<strong>Zero-Harm Compliance:</strong> Ramesh checks off every mandatory step by tap or glove-friendly voice — and Shift Handover Memory carries active LOTO tags straight to Shift B.',
         left: function() {
-          return realAppPhone('s4', '10:15 AM • COMPLIANCE GATE', [
+          return realAppPhone('s4', '10:30 AM • COMPLIANCE GATE', [
             { src: 'story_04_compliance.gif', label: '▶ Full Flow GIF' },
             { src: '04a_compliance_hold.png', label: '1. Gate HOLD' },
             { src: '04b_compliance_cleared.png', label: '2. Gate CLEARED' },
@@ -886,68 +905,97 @@
           ]);
         },
         right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:12px;">' +
+          return '<div style="display:flex;flex-direction:column;gap:15px;">' +
             '<div class="story-quote">' +
-              '<b>10:15 AM — Pre-Task Check:</b> Before Ramesh touches a hazardous area or unlocks a crusher guard, VI puts the job in <b>⛔ SAFETY GATE: WORK BLOCKED</b> until every containment &amp; One-Man-One-Lock LOTO check is verified.' +
+              '<b>10:30 AM — Pre-Task Safety Lock:</b> Before Ramesh approaches a guarded crusher or hazardous zone, VI puts the job in <b>⛔ SAFETY GATE: WORK BLOCKED</b> until every isolation, One-Man-One-Lock padlock, and zero-energy check is verified.' +
             '</div>' +
             stepCards([
               { step: 'ACTIVE SAFETY GATE', title: 'Red HOLD → Green PASS', desc: 'Visual compliance banner unlocks only when 100% of mandatory SOP steps are confirmed.', color: '#dc2626' },
-              { step: 'VOICE CHECKLISTS', title: '“Completed Step 1 & 2”', desc: 'Hands-free check-off triggers Next Course of Action automatically once all steps finish.', color: '#00A651' },
-              { step: 'SHIFT HANDOVER BANK', title: 'Zero Lost LOTO Tags', desc: 'Shift A notes, padlocks & open hazards persist cleanly for Shift B supervisors.', color: '#00529B' }
+              { step: 'VOICE CHECKLISTS', title: '“Step 1 aur 2 done!”', desc: 'Glove-friendly voice check-off automatically unlocks the Next Course of Action.', color: '#00A651' },
+              { step: 'SHIFT HANDOVER BANK', title: 'Zero Lost LOTO Tags', desc: 'Shift A notes, personal padlocks & open hazards persist cleanly for Shift B supervisors.', color: '#00529B' }
             ]) +
           '</div>';
         }
       },
-      // 5. 01:40 PM — INTELLIGENT HAZARD & FIRE TRIAGE
+      // 5. 01:15 PM — OIL SPILL IN ACTION (VIDEO + 3D YELLOW BOOM + ANIMATED GIF RIGHT INSIDE THE PHONE!)
       {
-        short: '01:40 Hazard',
-        kicker: '01:40 PM • CHAPTER 05 • INTELLIGENT HAZARD & FIRE RESPONSE',
-        title: 'Ramesh Spots a Spill — VI Refuses to Guess Blindly & Visually Verifies First',
-        kpiVal: 'Zero',
-        kpiLbl: 'Blind Assumptions',
-        takeaway: '<strong>True Field Intelligence:</strong> Before prescribing cleanup, VI asks for a photo or 1 FPS Live Video to distinguish Hydraulic Oil (Yellow Boom) vs. Acid (Evacuate) vs. Fire (Alarm First → PASS or Run).',
+        short: '01:15 Oil Spill',
+        kicker: '01:15 PM • CHAPTER 05 • LIVE OIL SPILL RESPONSE INSIDE THE APP',
+        title: 'Ramesh Spots an Oil Spill — VI Verifies First, Then Launches Video & 3D Boom.',
+        kpiVal: 'Live 3D',
+        kpiLbl: 'Video + Boom Guide',
+        takeaway: '<strong>See It Live Inside the Phone:</strong> Watch the actual app flow on the right — VI asks for a photo first (Oil vs. Acid), then immediately opens the <strong>Vedanta HSE Oil Spill Video</strong> and <strong>3D Yellow Absorbent Boom</strong>.',
         left: function() {
-          return realAppPhone('s5', '01:40 PM • PHOTO-VERIFIED TRIAGE', [
-            { src: 'story_05_hazard_triage.gif', label: '▶ Full Flow GIF' },
-            { src: '05a_hazard_no_photo.png', label: '1. Probes First' },
-            { src: '05b_capture_sheet.png', label: '2. Real Photos' },
-            { src: '05c_hazard_verified_gate.png', label: '3. Verified SOP' }
+          return realAppPhone('s5', '01:15 PM • OIL SPILL VIDEO & 3D BOOM', [
+            { src: 'story_oil_in_app.gif', label: '▶ Live Oil + 3D GIF' },
+            { src: '05d_oil_video_bp.png', label: 'In-App HSE Video' },
+            { src: '05e_oil_3d_boom.png', label: 'In-App 3D Boom' },
+            { type: 'video', src: 'vid_oil', videoId: '7_fU8hlwhec', title: 'Oil Spill Kit & Yellow Absorbent Boom', label: '▶ Play Video Now' }
           ]);
         },
         right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:12px;">' +
+          return '<div style="display:flex;flex-direction:column;gap:15px;">' +
             '<div class="dialogue-box">' +
-              '<div class="dlg-worker">🎙️ <b>Ramesh (01:40 PM):</b> “There is a liquid spill near my work area, can you help me?”</div>' +
-              '<div class="dlg-vi">✨ <b>VI:</b> “Step back upwind — NEVER wash it with water! Please upload a photo or flip Live Video ON so I can confirm whether it\'s hydraulic oil (contain with yellow boom) or corrosive acid (evacuate immediately).”</div>' +
+              '<div class="dlg-worker">🎙️ <b>Ramesh (01:15 PM):</b> “Yahan sump drain ke paas oil spill hua hai — yellow boom kaise lagana hai?”</div>' +
+              '<div class="dlg-vi">✨ <b>VI:</b> “Pehle 5 meter upwind raho aur <b>kabhi paani se wash mat karna!</b> Photo share karo taaki confirm ho ki yeh hydraulic oil hai (corrosive acid ho toh turant evacuate karna hai). Neeche <b>Yellow Absorbent Boom 3D Layout</b> aur <b>Vedanta HSE Training Video</b> open kar diya hai.”</div>' +
             '</div>' +
             stepCards([
-              { step: 'OIL SPILL (CONTAIN)', title: 'Yellow Boom + 3D + Video', desc: 'Shows 3D yellow absorbent boom ring around slick, seals sump drain, embeds YouTube Spill Kit video.', color: '#d97706' },
-              { step: 'ACID / CAUSTIC SPILL', title: 'Evacuate 20m Upwind', desc: 'Strictly blocks worker cleanup — immediately routes HazMat emergency escalation.', color: '#dc2626' },
-              { step: 'FIRE HAZARD PROTOCOL', title: 'Pull Alarm → PASS or Run', desc: 'Orders MCP Fire Alarm first; picks CO2 / ABC / Class D metal fire extinguisher — or EVACUATE if huge.', color: '#b91c1c' }
+              { step: '1. NEVER GUESS BLINDLY', title: 'Oil vs. Acid Photo Check', desc: 'Asks for photo or 1 FPS video once — hydraulic oil = yellow boom; acid/caustic = evacuate 20m upwind.', color: '#00529B' },
+              { step: '2. IN-PHONE HSE VIDEO', title: 'Watch Spill Kit Steps', desc: 'Auto-opens Vedanta HSE Training Library video with timestamped boom & sump-mat instructions.', color: '#d97706' },
+              { step: '3. INTERACTIVE 3D BOOM', title: 'See Exact Ring Placement', desc: '3D scene shows yellow oleophilic boom ring around the slick, drain cover mat & white absorbent pads.', color: '#00A651' }
             ]) +
           '</div>';
         }
       },
-      // 6. 01:43 PM — 1-TAP APPROVAL -> MANAGER RED WAKE-UP ALERT
+      // 6. 02:30 PM — FIRE HAZARD PROTOCOL (ALARM FIRST → EXTINGUISHER P.A.S.S. VIDEO & 3D OR EVACUATE!)
       {
-        short: '01:43 Red Alert',
-        kicker: '01:43 PM • CHAPTER 06 • HUMAN APPROVAL → MANAGER RED ALERT',
-        title: 'Ramesh Taps Approve — Supervisor Vikram\'s Phone Lights Up Red Instantly',
+        short: '02:30 Fire Safety',
+        kicker: '02:30 PM • CHAPTER 06 • FIRE ALARM FIRST → P.A.S.S. OR EVACUATE',
+        title: 'Fire Reported? Pull the Alarm First — Choose the Right Extinguisher or Run.',
+        kpiVal: 'P.A.S.S.',
+        kpiLbl: 'CO2 • ABC • Class D',
+        takeaway: '<strong>Life-Saving Precision:</strong> Even without a camera on desktop or underground, VI instantly displays the <strong>Fire Extinguisher CAD Blueprint, 3D Pull-Pin Model & P.A.S.S. Video</strong> — or orders immediate evacuation if the fire is too large.',
+        left: function() {
+          return realAppPhone('s6', '02:30 PM • FIRE P.A.S.S. VIDEO & 3D', [
+            { src: 'story_fire_in_app.gif', label: '▶ Live Fire + 3D GIF' },
+            { src: '07a_fire_video_bp.png', label: 'In-App P.A.S.S. Video' },
+            { src: '07b_fire_3d.png', label: '3D Extinguisher' },
+            { type: 'video', src: 'vid_fire', videoId: 'm8qplDsP_j4', title: 'Fire Extinguisher P.A.S.S. & Classes', label: '▶ Play Video Now' }
+          ]);
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:15px;">' +
+            '<div class="story-quote">' +
+              '<b>02:30 PM — Switchgear Sparks &amp; Smoke:</b> VI enforces mining\'s non-negotiable order: <b>(1) Pull the red Manual Call Point (MCP) Fire Alarm FIRST</b>, <b>(2) Check fire class &amp; size</b> (if larger than a waste bin, <b>EVACUATE IMMEDIATELY</b>!), and <b>(3) Show the exact extinguisher &amp; how to pull the safety pin</b>.' +
+            '</div>' +
+            stepCards([
+              { step: 'RIGHT EXTINGUISHER', title: 'CO2 / Foam / Class D', desc: 'CO2 (Black Band) for electrical panels; Foam/ABC for oil; Class D ONLY for Aluminium/Zinc metal fires — ZERO water!', color: '#dc2626' },
+              { step: 'HOW TO PULL THE PIN', title: '3D + P.A.S.S. Video', desc: 'Pull safety pin breaking seal → Aim low at base → Squeeze top lever → Sweep side-to-side from 2–3m upwind.', color: '#00529B' },
+              { step: 'TOO HUGE TO FIGHT?', title: 'Order Evacuate + Escalate', desc: 'Immediately directs Ramesh upwind to Assembly Gate 2 and stages a CRITICAL fire-tender escalation.', color: '#b91c1c' }
+            ]) +
+          '</div>';
+        }
+      },
+      // 7. 02:34 PM — 1-TAP APPROVAL → MANAGER RED WAKE-UP ALERT
+      {
+        short: '02:34 Red Alert',
+        kicker: '02:34 PM • CHAPTER 07 • HUMAN APPROVAL → MANAGER RED ALERT',
+        title: 'Ramesh Taps Approve — Supervisor Vikram\'s Phone Lights Up Red Instantly.',
         kpiVal: '7ms',
         kpiLbl: 'Manager Wake-Up Pop-Up',
-        takeaway: '<strong>Closed-Loop Accountability:</strong> Frontline workers never fill SAP forms — and Shift Supervisors &amp; Managers get an unmissable RED WAKE-UP ALERT (even at night) with ISO-45001 dossiers.',
+        takeaway: '<strong>Closed-Loop Accountability:</strong> Frontline workers never fill SAP forms — and Shift Supervisors &amp; Managers get an unmissable <strong>RED WAKE-UP ALERT</strong> (even on night shift) with ISO-45001 dossiers.',
         left: function() {
-          return realAppPhone('s6', '01:43 PM • SUPERVISOR RED ALERT', [
-            { src: '06c_manager_red_alert.png', label: '3. Manager Red Alert' },
+          return realAppPhone('s7', '02:34 PM • SUPERVISOR RED ALERT', [
+            { src: '06c_manager_red_alert.png', label: 'Manager Red Alert' },
             { src: 'story_06_manager_alert.gif', label: '▶ Full Flow GIF' },
             { src: '06a_hitl_draft_card.png', label: '1. Pre-Filled Draft' },
             { src: '06b_ticket_routed.png', label: '2. Ticket + PDF' }
           ]);
         },
         right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:12px;">' +
+          return '<div style="display:flex;flex-direction:column;gap:15px;">' +
             '<div class="story-quote">' +
-              '<b>01:43 PM — Closed Loop in Action:</b> VI auto-fills the ticket with Ramesh\'s photo, GPS/weather, and completed Level-1 checks. The instant Ramesh taps <b>Approve</b>, Shift Supervisor <b>Vikram Singh</b> gets a pulsing <b>RED PRIORITY WAKE-UP ALERT</b> to dispatch the crew or approve zone isolation.' +
+              '<b>02:34 PM — Closed Loop in Action:</b> VI auto-fills the incident ticket with Ramesh\'s photo, GPS/weather, and completed SOP checks. The instant Ramesh taps <b>Approve</b>, Shift Supervisor <b>Vikram Singh</b> &amp; Manager <b>Priya Nair</b> receive a pulsing <b>RED PRIORITY WAKE-UP ALERT</b> to dispatch the crew or approve zone isolation.' +
             '</div>' +
             stepCards([
               { step: 'WORKER ONLY APPROVES', title: 'Zero Form Fatigue', desc: 'Pre-filled SAP EHS / PM ticket with SHA-256 photo hash, completed steps & spare BOM.', color: '#00529B' },
@@ -957,11 +1005,11 @@
           '</div>';
         }
       },
-      // 7. LAST PAGE: FULL INTERACTIVE FLOWING ARCHITECTURE
+      // 8. LAST PAGE: FULL INTERACTIVE FLOWING ARCHITECTURE
       {
         short: 'Architecture',
         fullWidth: true,
-        kicker: '07 • END-TO-END INTERACTIVE ARCHITECTURE',
+        kicker: '08 • END-TO-END INTERACTIVE ARCHITECTURE',
         title: 'Vedanta Intelligence (VI) — Multi-Agent, PyTools & Google Cloud Flow',
         kpiVal: '5 + 8',
         kpiLbl: 'Sub-Agents & MCPs',

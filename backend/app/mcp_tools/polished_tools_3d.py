@@ -137,16 +137,23 @@ def get_training_video_for_topic(query: str) -> dict[str, Any] | None:
 
 def match_polished_tool_key(text: str) -> str | None:
     low = text.lower()
-    if any(k in low for k in ("jackhammer", "tex 280", "280pe", "atlas copco", "breaker", "chisel", "pneumatic")):
+    if any(k in low for k in ("jackhammer", "tex 280", "280pe", "atlas copco", "rock breaker", "chisel", "pneumatic breaker")):
         return "jackhammer"
-    if any(k in low for k in ("fire", "extinguisher", "pass", "flame", "class d", "co2", "metal fire")):
-        return "fire_extinguisher"
-    if any(k in low for k in ("oil", "spill", "boom", "yellow rope", "absorbent", "sump", "hydraulic")):
+    if any(k in low for k in ("oil spill", "absorbent boom", "yellow boom", "yellow rope", "oleophilic", "sump drain", "spill kit", "hydraulic oil", "hydraulic spill")):
         return "oil_spill_kit"
-    if any(k in low for k in ("lamp", "torch", "helmet", "ppe", "harness", "gas detector", "cap lamp")):
+    if any(k in low for k in ("cap lamp", "miner lamp", "miner helmet", "4-gas", "gas detector", "emergency torch", "safety harness", "hard hat")):
         return "miner_cap_lamp"
-    if any(k in low for k in ("loto", "lockout", "interlock", "padlock", "crusher", "panel")):
+    if any(k in low for k in ("fire extinguisher", "extinguisher", "p.a.s.s.", "pull pin", "pull the pin", "class d", "metal fire", "electrical fire", "fire alarm", "fire hazard")):
+        return "fire_extinguisher"
+    if any(k in low for k in ("loto", "lockout", "tagout", "interlock", "padlock", "crusher panel", "crusher")):
         return "loto_panel"
+    # Broad fallbacks only when no primary domain matched
+    if any(k in low for k in ("boom", "spill", "absorbent", "oil")):
+        return "oil_spill_kit"
+    if any(k in low for k in ("lamp", "torch", "helmet", "harness", "ppe")):
+        return "miner_cap_lamp"
+    if any(k in low for k in ("fire", "flame")):
+        return "fire_extinguisher"
     return None
 
 

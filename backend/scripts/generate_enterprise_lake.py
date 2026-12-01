@@ -38,7 +38,7 @@ ROLES = [
     "Smelter Casthouse Crew", "Shift Safety Steward", "Shift Supervisor", "Plant Reliability Engineer",
 ]
 
-LANGUAGES = ["Hindi", "Odia", "Mewari", "Marwari", "Assamese", "Urdu", "Kashmiri", "Marathi", "Kannada", "Telugu", "English"]
+LANGUAGES = ["English", "Hinglish", "Hindi", "Odia", "Assamese", "Bengali", "Urdu", "Marathi", "Kannada", "Telugu", "Tamil", "Gujarati"]
 
 CERT_GAPS = [
     "None (Fully Certified)",

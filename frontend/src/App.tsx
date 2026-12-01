@@ -448,6 +448,9 @@ export const App: React.FC = () => {
           refreshUserScopedData(activeSessionIdRef.current).catch(() => {});
         }
       },
+      onLanguageUpdate: (lang) => {
+        if (lang) setActiveLanguage(lang);
+      },
       onProposedTicket: (proposed) => {
         setMessages((prev) => [
           ...prev,
@@ -526,6 +529,11 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleChangeLanguage = (lang: string) => {
+    setActiveLanguage(lang);
+    vedantaLiveClient.setLanguage(lang);
+  };
+
   const handleToggleLiveVideo = async () => {
     if (!micActive && !vedantaLiveClient.isConnected()) {
       await handleToggleMic();
@@ -591,6 +599,7 @@ export const App: React.FC = () => {
             tickets={tickets}
             rbacScope={rbacScope}
             activeLanguage={activeLanguage}
+            onChangeLanguage={handleChangeLanguage}
             activeGuide={activeGuide}
             defaultSchematic={defaultSchematic}
             geoContext={geoContext}
@@ -767,6 +776,7 @@ export const App: React.FC = () => {
                   tickets={tickets}
                   rbacScope={rbacScope}
                   activeLanguage={activeLanguage}
+                  onChangeLanguage={handleChangeLanguage}
                   activeGuide={activeGuide}
                   defaultSchematic={defaultSchematic}
                   geoContext={geoContext}
@@ -823,6 +833,7 @@ export const App: React.FC = () => {
                 tickets={tickets}
                 rbacScope={rbacScope}
                 activeLanguage={activeLanguage}
+                onChangeLanguage={handleChangeLanguage}
                 activeGuide={activeGuide}
                 defaultSchematic={defaultSchematic}
                 geoContext={geoContext}

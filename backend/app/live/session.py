@@ -3,8 +3,8 @@
 Uses `gemini-3.1-flash-live-preview` (v1alpha) with native 16 kHz PCM mic streaming in and
 24 kHz natural human neural voice PCM streaming out:
   - Sub-second conversational latency & instant barge-in (ZERO robotic browser speechSynthesis)
-  - Automatic all-language detection & mid-conversation switching (English, Hindi, Hinglish,
-    Odia, Assamese, Bengali, Urdu, Kashmiri, Marathi, Tamil, Telugu, Gujarati, Kannada, Mewari)
+  - Automatic all-language detection & instant mid-conversation switching across all Gemini Live
+    supported languages (English, Hinglish, Hindi, Odia, Assamese, Bengali, Urdu, Marathi, Tamil, Telugu, Gujarati, Kannada, etc.)
   - Optional 1 FPS Live Camera Video streaming (toggled by user to control video token costs)
   - Intelligent, grounded mining safety & operations reasoning (never fabricates blind SCADA
     readings; asks for photo/camera to distinguish oil spill vs. acid spill vs. metal fire)
@@ -53,9 +53,8 @@ def _build_system_prompt(user: dict[str, Any], site_ctx: dict[str, Any] | None =
         "- Speak naturally like a helpful, experienced senior safety & operations colleague — NEVER robotic, NEVER slow word-by-word.\n"
         "- Keep spoken replies concise: 2 to 4 crisp, practical sentences per turn so the worker can act immediately.\n"
         "- Use simple, jargon-free language suitable for frontline contractual workers.\n"
-        "- AUTO LANGUAGE SWITCHING: Instantly detect and reply in the EXACT language the worker speaks on every turn "
-        "(English, Hindi, Hinglish, Odia, Assamese, Bengali, Urdu, Kashmiri, Marathi, Tamil, Telugu, Gujarati, Kannada, Mewari, Marwari). "
-        "If they switch languages mid-conversation, switch immediately without asking.\n\n"
+        "- AUTO LANGUAGE SWITCHING & HINGLISH RULE (CRITICAL): Instantly detect and switch to whatever language the worker speaks on every single turn across all Gemini Live supported languages (English, Hindi/Hinglish, Odia, Assamese, Bengali, Marathi, Tamil, Telugu, Gujarati, Kannada, Urdu, etc.) — switch immediately the moment they switch! "
+        "HINGLISH DEFAULT FOR HINDI: When the worker speaks in Hindi or Hinglish, reply naturally in conversational Hindi/Hinglish and keep written captions/text in clean Roman-script **Hinglish** (e.g., 'Pehle fire alarm pull karo aur 5 meter door raho') UNLESS the worker explicitly asks to write in Devanagari Hindi.\n\n"
         "INTELLIGENT HAZARD, SPILL & FIRE TRIAGE (CRITICAL — NEVER BE DUMB, NEVER NAG FOR CAMERA!):\n"
         "- NEVER assume or fabricate unseen sensor readings (no fake Conveyor Belt #4 or 112 bar).\n"
         "- CAMERA RULE (CRITICAL): Offer to inspect via photo/Live Video AT MOST ONCE if helpful. If the worker says they cannot show camera, is on a computer, OR already told you what the fire/hazard/tool is, NEVER ask for camera again! Immediately answer their question AND call `show_visual_guide_on_screen` so the Technical Blueprint image, Interactive 3D model, and Internal Vedanta HSE Training Video appear on their screen!\n"
@@ -430,6 +429,19 @@ async def _run_bidi_loop(
             elif mtype == "audio_end":
                 with contextlib.suppress(Exception):
                     await session.send_realtime_input(audio_stream_end=True)
+            elif mtype == "set_language":
+                new_lang = str(data.get("language") or "English").strip()
+                state["preferred_language"] = new_lang
+                await _send(ws, {"type": "language_update", "language": new_lang})
+                hinglish_hint = (
+                    " Use natural spoken Hindi/Hinglish and write captions in Roman-script Hinglish (unless user explicitly asks for Devanagari Hindi)."
+                    if new_lang.lower() in ("hinglish", "hindi")
+                    else ""
+                )
+                with contextlib.suppress(Exception):
+                    await session.send_realtime_input(
+                        text=f"[System language switch: The worker switched active app language to {new_lang}. Respond in {new_lang} immediately from the next turn.{hinglish_hint}]"
+                    )
             elif mtype == "interrupt":
                 state["speaking"] = False
                 await _send(ws, {"type": "interrupted"})
@@ -485,11 +497,17 @@ async def _run_bidi_loop(
                         caption_chunks.append(ot.text)
                         await _send(ws, {"type": "caption_delta", "text": ot.text})
 
-                    # 3. User live input transcription
+                    # 3. User live input transcription + instant real-time language auto-switch
                     it = getattr(sc, "input_transcription", None)
                     if it is not None and getattr(it, "text", None):
                         heard_chunks.append(it.text)
                         await _send(ws, {"type": "input_transcript", "text": it.text})
+                        live_heard = "".join(heard_chunks).strip()
+                        if len(live_heard) >= 4:
+                            instant_lang = detect_language(live_heard, default_lang=state.get("preferred_language", "English"))
+                            if instant_lang != state.get("last_emitted_lang"):
+                                state["last_emitted_lang"] = instant_lang
+                                await _send(ws, {"type": "language_update", "language": instant_lang})
 
                     # 4. Barge-in interruption
                     if getattr(sc, "interrupted", False):

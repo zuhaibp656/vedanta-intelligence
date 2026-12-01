@@ -50,6 +50,7 @@ interface Props {
   tickets: TicketRecord[];
   rbacScope: string;
   activeLanguage: string;
+  onChangeLanguage?: (lang: string) => void;
   activeGuide: VisualGuideBundle | null;
   defaultSchematic: Schematic3D | null;
   geoContext: GeoContext | null;
@@ -202,6 +203,120 @@ function deriveSessionMeta(sess: ChatSession) {
  * - Smoothly expanding 🔍 search text bar + big prominent Camera / 10s Video hero button
  * - Progressive Journey: Text + Steps + Data first -> 2.4s Animation or Realistic 3D ONLY when requested
  */
+const GEMINI_LIVE_LANGUAGES = [
+  'English',
+  'Hinglish',
+  'Hindi (Devanagari)',
+  'Odia',
+  'Tamil',
+  'Telugu',
+  'Bengali',
+  'Marathi',
+  'Gujarati',
+  'Kannada',
+  'Assamese',
+  'Urdu',
+];
+
+const UI_LOCALE: Record<string, { hi: string; sub: string; tapOrb: string; askPlaceholder: string; cameraBtn: string; cameraSub: string }> = {
+  English: {
+    hi: 'Hi',
+    sub: "Speak naturally or show me what you're looking at",
+    tapOrb: 'Tap Orb to Start Live Conversation',
+    askPlaceholder: 'Ask Vedanta Intelligence (VI) anything...',
+    cameraBtn: 'Open Camera / 10s Video',
+    cameraSub: 'Optional — snap a machine, panel, or hazard',
+  },
+  Hinglish: {
+    hi: 'Namaste',
+    sub: 'Aaram se boliye ya camera se machine/hazard dikhaiye',
+    tapOrb: 'Live Baat Shuru Karne Ke Liye Tap Karein',
+    askPlaceholder: 'Vedanta Intelligence (VI) se kuch bhi poochiye...',
+    cameraBtn: 'Camera / 10s Video Kholiye',
+    cameraSub: 'Optional — machine, panel ya hazard ki photo bhejein',
+  },
+  'Hindi (Devanagari)': {
+    hi: 'नमस्ते',
+    sub: 'आराम से बोलें या कैमरा से मशीन या खतरा दिखाएँ',
+    tapOrb: 'लाइव बातचीत शुरू करने के लिए टैप करें',
+    askPlaceholder: 'वेदांता इंटेलिजेंस (VI) से कुछ भी पूछें...',
+    cameraBtn: 'कैमरा / 10s वीडियो खोलें',
+    cameraSub: 'वैकल्पिक — मशीन, पैनल या खतरे की फोटो लें',
+  },
+  Hindi: {
+    hi: 'Namaste',
+    sub: 'Aaram se boliye ya camera se machine/hazard dikhaiye',
+    tapOrb: 'Live Baat Shuru Karne Ke Liye Tap Karein',
+    askPlaceholder: 'Vedanta Intelligence (VI) se kuch bhi poochiye...',
+    cameraBtn: 'Camera / 10s Video Kholiye',
+    cameraSub: 'Optional — machine, panel ya hazard ki photo bhejein',
+  },
+  Odia: {
+    hi: 'ନମସ୍କାର',
+    sub: 'ସହଜରେ କୁହନ୍ତୁ କିମ୍ବା କ୍ୟାମେରାରେ ମେସିନ୍ ଦେଖାନ୍ତୁ',
+    tapOrb: 'ଲାଇଭ୍ କଥାବାର୍ତ୍ତା ଆରମ୍ଭ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ',
+    askPlaceholder: 'Vedanta Intelligence (VI) କୁ କିଛି ବି ପଚାରନ୍ତୁ...',
+    cameraBtn: 'କ୍ୟାମେରା / 10s ଭିଡିଓ ଖୋଲନ୍ତୁ',
+    cameraSub: 'ବୈକଳ୍ପିକ — ମେସିନ୍ କିମ୍ବା ବିପଦର ଫଟୋ ଉଠାନ୍ତୁ',
+  },
+  Tamil: {
+    hi: 'வணக்கம்',
+    sub: 'இயல்பாகப் பேசுங்கள் அல்லது கேமராவில் காட்டுங்கள்',
+    tapOrb: 'நேரடி உரையாடலைத் தொடங்க தட்டவும்',
+    askPlaceholder: 'Vedanta Intelligence (VI) இடம் எதையும் கேளுங்கள்...',
+    cameraBtn: 'கேமரா / 10s வீடியோ திறக்கவும்',
+    cameraSub: 'விருப்பம் — இயந்திரம் அல்லது ஆபத்தை படம் எடுங்கள்',
+  },
+  Telugu: {
+    hi: 'నమస్కారం',
+    sub: 'సహజంగా మాట్లాడండి లేదా కెమెరాతో చూపించండి',
+    tapOrb: 'లైవ్ సంభాషణ ప్రారంభించడానికి నొక్కండి',
+    askPlaceholder: 'Vedanta Intelligence (VI) ని ఏదైనా అడగండి...',
+    cameraBtn: 'కెమెరా / 10s వీడియో తెరవండి',
+    cameraSub: 'ఐచ్ఛికం — యంత్రం లేదా ప్రమాదం ఫోటో తీయండి',
+  },
+  Bengali: {
+    hi: 'নমস্কার',
+    sub: 'স্বাভাবিকভাবে বলুন বা ক্যামেরায় দেখান',
+    tapOrb: 'লাইভ কথাবার্তা শুরু করতে ট্যাপ করুন',
+    askPlaceholder: 'Vedanta Intelligence (VI) কে যেকোনো কিছু জিজ্ঞাসা করুন...',
+    cameraBtn: 'ক্যামেরা / 10s ভিডিও খুলুন',
+    cameraSub: 'ঐচ্ছিক — মেশিন বা বিপদের ছবি তুলুন',
+  },
+  Marathi: {
+    hi: 'नमस्कार',
+    sub: 'सहज बोला किंवा कॅमेऱ्यातून मशीन दाखवा',
+    tapOrb: 'लाईव्ह संभाषण सुरू करण्यासाठी टॅप करा',
+    askPlaceholder: 'Vedanta Intelligence (VI) ला काहीही विचारा...',
+    cameraBtn: 'कॅमेरा / 10s व्हिडिओ उघडा',
+    cameraSub: 'पर्यायी — मशीन किंवा धोक्याचा फोटो काढा',
+  },
+  Gujarati: {
+    hi: 'નમસ્તે',
+    sub: 'સહજતાથી બોલો અથવા કેમેરામાં બતાવો',
+    tapOrb: 'લાઈવ વાતચીત શરૂ કરવા ટૅપ કરો',
+    askPlaceholder: 'Vedanta Intelligence (VI) ને કંઈપણ પૂછો...',
+    cameraBtn: 'કેમેરા / 10s વિડિયો ખોલો',
+    cameraSub: 'વૈકલ્પિક — મશીન અથવા જોખમનો ફોટો લો',
+  },
+  Kannada: {
+    hi: 'ನಮಸ್ಕಾರ',
+    sub: 'ಸಹಜವಾಗಿ ಮಾತನಾಡಿ ಅಥವಾ ಕ್ಯಾಮೆರಾದಲ್ಲಿ ತೋರಿಸಿ',
+    tapOrb: 'ಲೈವ್ ಸಂಭಾಷಣೆ ಪ್ರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
+    askPlaceholder: 'Vedanta Intelligence (VI) ಗೆ ಏನು ಬೇಕಾದರೂ ಕೇಳಿ...',
+    cameraBtn: 'ಕ್ಯಾಮೆರಾ / 10s ವೀಡಿಯೊ ತೆರೆಯಿರಿ',
+    cameraSub: 'ಐಚ್ಛಿಕ — ಯಂತ್ರ ಅಥವಾ ಅಪಾಯದ ಫೋಟೋ ತೆಗೆಯಿರಿ',
+  },
+  Urdu: {
+    hi: 'Assalam-o-Alaikum',
+    sub: 'Aaram se bolein ya camera se machine/hazard dikhayein',
+    tapOrb: 'Live Guftagu Shuru Karne Ke Liye Tap Karein',
+    askPlaceholder: 'Vedanta Intelligence (VI) se kuch bhi poochein...',
+    cameraBtn: 'Camera / 10s Video Kholein',
+    cameraSub: 'Optional — machine ya hazard ki tasveer bhejein',
+  },
+};
+
 export const MobileApp: React.FC<Props> = ({
   user,
   directoryProfile,
@@ -212,6 +327,7 @@ export const MobileApp: React.FC<Props> = ({
   tickets,
   rbacScope,
   activeLanguage,
+  onChangeLanguage,
   activeGuide,
   defaultSchematic,
   geoContext,
@@ -248,6 +364,7 @@ export const MobileApp: React.FC<Props> = ({
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [pendingUserMsg, setPendingUserMsg] = useState<string | null>(null);
+  const uiText = UI_LOCALE[activeLanguage] || UI_LOCALE.English;
   const [stoppedNotice, setStoppedNotice] = useState(false);
   const [showCaptureSheet, setShowCaptureSheet] = useState(false);
   const [uploadedPreview, setUploadedPreview] = useState<{ url: string; isVideo: boolean; name: string } | null>(null);
@@ -740,7 +857,22 @@ export const MobileApp: React.FC<Props> = ({
             <div className="text-xs font-extrabold tracking-tight text-[#003d73] truncate">
               Vedanta Intelligence <span className="text-[#00A651]">(VI)</span>
             </div>
-            <div className="text-[10px] font-semibold text-[#00A651]">{activeLanguage} • Auto</div>
+            <div className="flex items-center gap-1">
+              <select
+                aria-label="Active Language"
+                value={GEMINI_LIVE_LANGUAGES.includes(activeLanguage) ? activeLanguage : 'English'}
+                onChange={(e) => onChangeLanguage?.(e.target.value)}
+                className="text-[10px] font-bold text-[#00A651] bg-transparent focus:outline-none cursor-pointer pr-0.5"
+                title="Instant Language Switch (All Gemini Live Languages)"
+              >
+                {GEMINI_LIVE_LANGUAGES.map((langOpt) => (
+                  <option key={langOpt} value={langOpt} className="text-[#0f172a] bg-white">
+                    {langOpt}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[9.5px] font-semibold text-[#64748b]">• Auto</span>
+            </div>
           </div>
         </div>
 
@@ -979,9 +1111,9 @@ export const MobileApp: React.FC<Props> = ({
                 {geoContext ? `${geoContext.state} • ${geoContext.weather.temp_c}°C` : 'Site Ready'}
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-[#0f172a] mt-3">
-                Hi {user.full_name.split(' ')[0]}
+                {uiText.hi} {user.full_name.split(' ')[0]}
               </h1>
-              <p className="text-xs text-[#64748b]">Speak naturally or show me what you're looking at</p>
+              <p className="text-xs text-[#64748b]">{uiText.sub}</p>
             </div>
 
             {/* Center Siri / Gemini Voice Orb with Expanding Voice Waves (Mic NEVER rotates!) */}
@@ -1016,7 +1148,7 @@ export const MobileApp: React.FC<Props> = ({
               </div>
               <div className="mt-4 text-xs font-bold text-[#0f172a]">
                 {!micActive
-                  ? 'Tap Orb to Start Live Conversation'
+                  ? uiText.tapOrb
                   : liveStatus === 'connecting'
                     ? 'Connecting Gemini Live...'
                     : liveVoiceState === 'speaking'
@@ -1030,7 +1162,7 @@ export const MobileApp: React.FC<Props> = ({
                   “{liveCaption}”
                 </div>
               ) : (
-                <div className="text-[11px] text-[#64748b] mt-0.5">Auto-detects English • हिंदी • ଓଡ଼ିଆ • اردو • کٲشُر • অসমীয়া</div>
+                <div className="text-[11px] text-[#64748b] mt-0.5">All Gemini Live languages • Instant auto-switch (Hinglish, Odia, Tamil…)</div>
               )}
 
               {/* Live Video Toggle Switch (Off by Default to Save Video Token Costs!) */}
@@ -1677,7 +1809,7 @@ export const MobileApp: React.FC<Props> = ({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Ask Vedanta Intelligence (VI) anything..."
+              placeholder={uiText.askPlaceholder}
               className="flex-1 min-w-0 bg-transparent text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none px-1"
             />
             {sending ? (

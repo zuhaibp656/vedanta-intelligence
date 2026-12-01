@@ -16,6 +16,7 @@ export interface LiveCallbacks {
   onInputTranscript?: (delta: string) => void;
   onCaptionDelta?: (delta: string) => void;
   onTurnComplete?: (ev: { user_text: string; agent_text: string; language: string }) => void;
+  onLanguageUpdate?: (language: string) => void;
   onProposedTicket?: (proposed: any) => void;
   onVisualBundle?: (bundle: any) => void;
   onInterrupted?: () => void;
@@ -138,6 +139,9 @@ export class VedantaLiveClient {
           language: msg.language || 'English',
         });
         break;
+      case 'language_update':
+        if (msg.language) this.cb.onLanguageUpdate?.(msg.language);
+        break;
       case 'proposed_ticket':
         if (msg.proposed_ticket) this.cb.onProposedTicket?.(msg.proposed_ticket);
         break;
@@ -214,6 +218,12 @@ export class VedantaLiveClient {
     const b64 = dataUrl.split(',')[1] || '';
     if (b64) {
       this.ws.send(JSON.stringify({ type: 'video_frame', jpeg_b64: b64 }));
+    }
+  }
+
+  public setLanguage(language: string): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: 'set_language', language }));
     }
   }
 
