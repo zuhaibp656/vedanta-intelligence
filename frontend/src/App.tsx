@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Columns2, FileText, MapPin, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Columns2, FileText, MapPin, Monitor, RotateCcw, Smartphone, Sparkles, X } from 'lucide-react';
 import { vedantaLiveClient, type LiveConnStatus, type LiveVoiceState } from './live/liveClient';
 import { MobileApp } from './mobile/MobileApp';
 import { api, getStoredToken, requestBrowserGPS, setStoredToken } from './platform/api';
 import { AndroidFrame } from './simulator/AndroidFrame';
 import { LiveArchitectureTab } from './studio/LiveArchitectureTab';
 import { MachineStudio3D } from './studio/MachineStudio3D';
+import { DesktopWebApp } from './web/DesktopWebApp';
 import type {
   AndroidNotification,
   ChatMessage,
@@ -30,6 +31,7 @@ export const App: React.FC = () => {
 
   const [fullAppMode, setFullAppMode] = useState(isDirectMobileMode);
   const [activeTab, setActiveTab] = useState<TopTab>('mobile');
+  const [simDevice, setSimDevice] = useState<'mobile' | 'desktop'>(params.get('view') === 'web' ? 'desktop' : 'mobile');
   const [splitView, setSplitView] = useState(false);
   const [uiTier, setUiTier] = useState<'full' | 'lite'>('full');
 
@@ -64,6 +66,7 @@ export const App: React.FC = () => {
   const activeSessionIdRef = useRef<string>('');
   const [mineSites, setMineSites] = useState<MineSite[]>([]);
   const [geoContext, setGeoContext] = useState<GeoContext | null>(null);
+  const [activeAlerts, setActiveAlerts] = useState<TicketRecord[]>([]);
   const [emergencyAlert, setEmergencyAlert] = useState<TicketRecord | null>(null);
   const [actingAlert, setActingAlert] = useState(false);
   const userRoleRef = useRef<string>('');
@@ -123,9 +126,11 @@ export const App: React.FC = () => {
     setRbacScope(tRes.rbac_scope);
     setDirectoryProfile(dRes.profile);
     if (alRes.alerts && alRes.alerts.length > 0) {
+      setActiveAlerts(alRes.alerts);
       setEmergencyAlert(alRes.alerts[0]);
       playEmergencyBeep();
     } else {
+      setActiveAlerts([]);
       setEmergencyAlert(null);
     }
     const sessions: ChatSession[] = cRes.sessions || [];
@@ -171,6 +176,7 @@ export const App: React.FC = () => {
           setLastLatencyMs(data.last_latency_ms || {});
         } else if (data.type === 'emergency_alert' && data.ticket) {
           if (userRoleRef.current === 'shift_supervisor' || userRoleRef.current === 'senior_manager') {
+            setActiveAlerts((prev) => [data.ticket, ...prev.filter((a) => a.ticket_id !== data.ticket.ticket_id)]);
             setEmergencyAlert(data.ticket);
             playEmergencyBeep();
           }
@@ -318,86 +324,110 @@ export const App: React.FC = () => {
     userRoleRef.current = user?.role || '';
   }, [user?.role]);
 
-  const handleAlertAction = async (status: string, note: string) => {
-    if (!emergencyAlert || actingAlert) return;
+  const handleQuickAlertAction = async (ticketId: string, status: string, note: string) => {
+    if (actingAlert) return;
     setActingAlert(true);
     try {
-      await api.actOnTicket(emergencyAlert.ticket_id, status, note);
-      setSignalBanner(`${user?.full_name} updated ${emergencyAlert.ticket_id} -> ${status}`);
-      setEmergencyAlert(null);
+      await api.actOnTicket(ticketId, status, note);
+      setSignalBanner(`${user?.full_name} updated ${ticketId} -> ${status}`);
+      setActiveAlerts((prev) => prev.filter((a) => a.ticket_id !== ticketId));
+      setEmergencyAlert((prev) => (prev?.ticket_id === ticketId ? null : prev));
       await refreshUserScopedData(activeSessionId);
     } finally {
       setActingAlert(false);
     }
   };
 
-  const renderEmergencyAlertModal = () => {
+  const handleAlertAction = async (status: string, note: string) => {
+    if (!emergencyAlert) return;
+    await handleQuickAlertAction(emergencyAlert.ticket_id, status, note);
+  };
+
+  const renderEmergencyAlertModal = (variant: 'phone' | 'desktop' = 'phone') => {
     if (!emergencyAlert || !user || (user.role !== 'shift_supervisor' && user.role !== 'senior_manager')) {
       return null;
     }
+    const isPhone = variant === 'phone';
     return (
-      <div className="fixed inset-0 z-[100] bg-red-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl border-4 border-[#dc2626] animate-[pulse_2.2s_ease-in-out_infinite]">
-          <div className="bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#ef4444] text-white px-5 py-4 flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-widest text-red-100 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping" />
+      <div
+        className={`absolute inset-0 z-[60] bg-red-950/75 backdrop-blur-[3px] flex items-center justify-center ${
+          isPhone ? 'p-3' : 'p-6'
+        }`}
+      >
+        <div
+          className={`w-full ${
+            isPhone ? 'max-w-[346px] max-h-full' : 'max-w-lg max-h-[90%]'
+          } bg-white rounded-3xl overflow-hidden shadow-2xl border-[3px] border-[#dc2626] flex flex-col`}
+        >
+          <div
+            className={`bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#ef4444] text-white ${
+              isPhone ? 'px-4 py-3' : 'px-5 py-4'
+            } flex items-center justify-between gap-2.5 shrink-0`}
+          >
+            <div className="min-w-0">
+              <div className="text-[9.5px] font-extrabold uppercase tracking-widest text-red-100 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
                 PRIORITY WAKE-UP ALERT • {emergencyAlert.severity}
               </div>
-              <div className="text-base font-extrabold mt-0.5 leading-tight">
+              <div className={`${isPhone ? 'text-sm' : 'text-base'} font-extrabold mt-0.5 leading-tight`}>
                 {emergencyAlert.title}
               </div>
             </div>
             <button
               onClick={() => setEmergencyAlert(null)}
-              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
-              title="Snooze alert"
+              className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
+              title="Minimize to Notification Panel"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="p-5 space-y-3.5 text-xs">
-            <div className="grid grid-cols-2 gap-2 bg-red-50 border border-red-200 rounded-2xl p-3">
+
+          <div className={`${isPhone ? 'p-3.5 space-y-2.5 text-[11px]' : 'p-5 space-y-3.5 text-xs'} overflow-y-auto`}>
+            <div className="grid grid-cols-2 gap-2 bg-red-50 border border-red-200 rounded-2xl p-2.5">
               <div>
-                <div className="text-[10px] font-bold text-red-700 uppercase">Ticket ID</div>
+                <div className="text-[9.5px] font-bold text-red-700 uppercase">Ticket ID</div>
                 <div className="font-extrabold text-[#0f172a]">{emergencyAlert.ticket_id}</div>
               </div>
               <div>
-                <div className="text-[10px] font-bold text-red-700 uppercase">Raised By</div>
+                <div className="text-[9.5px] font-bold text-red-700 uppercase">Raised By</div>
                 <div className="font-extrabold text-[#0f172a]">{emergencyAlert.reporter_name}</div>
               </div>
               <div>
-                <div className="text-[10px] font-bold text-red-700 uppercase">Site / Asset</div>
-                <div className="font-bold text-[#0f172a]">{emergencyAlert.site_id} • {emergencyAlert.asset_id}</div>
+                <div className="text-[9.5px] font-bold text-red-700 uppercase">Site / Asset</div>
+                <div className="font-bold text-[#0f172a] truncate">{emergencyAlert.site_id} • {emergencyAlert.asset_id}</div>
               </div>
               <div>
-                <div className="text-[10px] font-bold text-red-700 uppercase">SOP Standard</div>
+                <div className="text-[9.5px] font-bold text-red-700 uppercase">SOP Standard</div>
                 <div className="font-bold text-[#0f172a]">{emergencyAlert.sop_reference}</div>
               </div>
             </div>
 
             {emergencyAlert.photo_url && (
               <div className="rounded-2xl overflow-hidden border border-red-200">
-                <img src={emergencyAlert.photo_url} alt="Incident Evidence" className="w-full h-36 object-cover" />
+                <img
+                  src={emergencyAlert.photo_url}
+                  alt="Incident Evidence"
+                  className={`w-full ${isPhone ? 'h-24' : 'h-36'} object-cover`}
+                />
               </div>
             )}
 
-            <div className="text-[#334155] leading-relaxed bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl p-3">
+            <div className="text-[#334155] leading-relaxed bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl p-2.5">
               {emergencyAlert.summary}
             </div>
 
-            <div className="space-y-2 pt-1">
+            <div className="space-y-1.5 pt-0.5">
               <button
                 disabled={actingAlert}
                 onClick={() => handleAlertAction('ACKNOWLEDGED_DISPATCHED', 'Emergency response crew & fire/HSE team dispatched immediately.')}
-                className="w-full py-2.5 px-4 rounded-2xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-extrabold text-xs shadow-md cursor-pointer disabled:opacity-50"
+                className="w-full py-2 px-3 rounded-2xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-extrabold text-[11.5px] shadow-md cursor-pointer disabled:opacity-50"
               >
                 {actingAlert ? 'Dispatching...' : '🚨 Acknowledge & Dispatch Emergency Crew'}
               </button>
               <button
                 disabled={actingAlert}
                 onClick={() => handleAlertAction('ISOLATION_APPROVED', 'Plant zone isolation & worker evacuation protocol formally approved.')}
-                className="w-full py-2.5 px-4 rounded-2xl bg-[#00529B] hover:bg-[#003d73] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="w-full py-2 px-3 rounded-2xl bg-[#00529B] hover:bg-[#003d73] text-white font-bold text-[11.5px] cursor-pointer disabled:opacity-50"
               >
                 ✓ Approve Zone Isolation / Evacuation Order
               </button>
@@ -406,15 +436,15 @@ export const App: React.FC = () => {
                   href={emergencyAlert.report_html_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#00529B] hover:underline"
+                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#00529B] hover:underline"
                 >
-                  <FileText className="w-3.5 h-3.5" /> Open Full ISO-45001 Dossier ↗
+                  <FileText className="w-3 h-3" /> ISO-45001 Dossier ↗
                 </a>
                 <button
                   onClick={() => setEmergencyAlert(null)}
-                  className="text-[11px] font-semibold text-[#64748b] hover:text-[#0f172a] cursor-pointer"
+                  className="text-[10.5px] font-semibold text-[#64748b] hover:text-[#0f172a] cursor-pointer"
                 >
-                  Dismiss for Now
+                  Keep in Notification Panel
                 </button>
               </div>
             </div>
@@ -576,7 +606,7 @@ export const App: React.FC = () => {
   // Full-Screen Mobile / PWA View (for real Android phones or Full App toggle)
   if (fullAppMode) {
     return (
-      <div className="h-[100dvh] w-full max-w-md mx-auto bg-white shadow-xl flex flex-col">
+      <div className="h-[100dvh] w-full max-w-md mx-auto bg-white shadow-xl flex flex-col relative overflow-hidden">
         {window.innerWidth >= 960 && (
           <div className="px-3 py-1.5 bg-[#202124] text-white text-[11px] flex items-center justify-between">
             <span>Direct Mobile App Mode (PWA)</span>
@@ -585,7 +615,7 @@ export const App: React.FC = () => {
             </button>
           </div>
         )}
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden relative">
           <MobileApp
             user={user}
             directoryProfile={directoryProfile}
@@ -622,8 +652,8 @@ export const App: React.FC = () => {
             onUploadMedia={handleUploadMedia}
             onSelectGuideAction={handleSelectGuideAction}
           />
+          {renderEmergencyAlertModal('phone')}
         </div>
-        {renderEmergencyAlertModal()}
       </div>
     );
   }
@@ -653,7 +683,7 @@ export const App: React.FC = () => {
         {/* Center 5-Tab Pill Stepper + Split Tab */}
         <nav className="flex items-center gap-1 bg-[#f1f3f4] p-1 rounded-full">
           {[
-            { id: 'mobile', num: 1, label: 'Mobile App' },
+            { id: 'mobile', num: 1, label: 'App Simulator' },
             { id: 'voice360', num: 2, label: 'Voice & Worker 360' },
             { id: 'guides', num: 3, label: 'SOPs & 3D Guides' },
             { id: 'knowledge', num: 4, label: 'Tickets & Cache' },
@@ -761,6 +791,11 @@ export const App: React.FC = () => {
                 micActive={micActive}
                 notification={notification}
                 onDismissNotification={() => setNotification(null)}
+                activeAlerts={activeAlerts}
+                inPhoneOverlay={renderEmergencyAlertModal('phone')}
+                onOpenAlert={(al) => setEmergencyAlert(al)}
+                onQuickAlertAction={handleQuickAlertAction}
+                actingAlert={actingAlert}
                 onOpenFullScreen={() => setFullAppMode(true)}
               >
                 <MobileApp
@@ -813,50 +848,128 @@ export const App: React.FC = () => {
             </div>
           </div>
         ) : activeTab === 'mobile' ? (
-          <div className="h-full overflow-y-auto py-5 flex justify-center bg-[#f4f6f9]">
-            <AndroidFrame
-              micActive={micActive}
-              notification={notification}
-              onDismissNotification={() => setNotification(null)}
-              onOpenFullScreen={() => setFullAppMode(true)}
-            >
-              <MobileApp
-                user={user}
-                directoryProfile={directoryProfile}
-                personas={personas}
-                messages={messages}
-                chatSessions={chatSessions}
-                activeSessionId={activeSessionId}
-                onNewSession={handleNewSession}
-                onOpenSession={handleOpenSession}
-                onDeleteSession={handleDeleteSession}
-                tickets={tickets}
-                rbacScope={rbacScope}
-                activeLanguage={activeLanguage}
-                onChangeLanguage={handleChangeLanguage}
-                activeGuide={activeGuide}
-                defaultSchematic={defaultSchematic}
-                geoContext={geoContext}
-                uiTier={uiTier}
-                micActive={micActive}
-                liveStatus={liveStatus}
-                liveVoiceState={liveVoiceState}
-                liveCaption={liveCaption}
-                liveAgentCaption={liveAgentCaption}
-                liveVideoActive={liveVideoActive}
-                liveVideoStream={liveVideoStream}
-                onToggleMic={handleToggleMic}
-                onToggleLiveVideo={handleToggleLiveVideo}
-                onSendVoiceAudio={handleSendVoiceAudio}
-                onUseRealGPS={handleUseRealGPS}
-                onLogin={handleLogin}
-                onLogout={handleLogout}
-                onSendMessage={handleSendMessage}
-                onConfirmTicket={handleConfirmTicket}
-                onUploadMedia={handleUploadMedia}
-                onSelectGuideAction={handleSelectGuideAction}
-              />
-            </AndroidFrame>
+          <div className="h-full flex flex-col bg-[#f4f6f9] overflow-hidden">
+            {/* Clean Mobile Phone ↔ Desktop Web App Switcher Bar on Simulation Page */}
+            <div className="px-5 py-2.5 bg-white/80 backdrop-blur border-b border-[#e2e8f0] flex items-center justify-center gap-3 shrink-0">
+              <div className="inline-flex items-center gap-1 bg-[#eef2f6] p-1 rounded-full border border-[#dde4ee]">
+                <button
+                  onClick={() => setSimDevice('mobile')}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                    simDevice === 'mobile'
+                      ? 'bg-[#00529B] text-white shadow-xs'
+                      : 'text-[#475569] hover:text-[#0f172a]'
+                  }`}
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  Mobile Phone App
+                </button>
+                <button
+                  onClick={() => setSimDevice('desktop')}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                    simDevice === 'desktop'
+                      ? 'bg-[#00529B] text-white shadow-xs'
+                      : 'text-[#475569] hover:text-[#0f172a]'
+                  }`}
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                  Desktop Web App
+                </button>
+              </div>
+              <span className="hidden md:inline text-[11px] text-[#64748b] font-medium">
+                Same live AI, voice, 3D guides &amp; alerts — switch between Android Field Phone &amp; Computer Web Portal
+              </span>
+            </div>
+
+            {simDevice === 'desktop' ? (
+              <div className="flex-1 overflow-hidden p-4">
+                <DesktopWebApp
+                  user={user}
+                  directoryProfile={directoryProfile}
+                  personas={personas}
+                  messages={messages}
+                  chatSessions={chatSessions}
+                  activeSessionId={activeSessionId}
+                  tickets={tickets}
+                  activeAlerts={activeAlerts}
+                  rbacScope={rbacScope}
+                  activeLanguage={activeLanguage}
+                  onChangeLanguage={handleChangeLanguage}
+                  geoContext={geoContext}
+                  micActive={micActive}
+                  liveStatus={liveStatus}
+                  liveVoiceState={liveVoiceState}
+                  liveCaption={liveCaption}
+                  liveAgentCaption={liveAgentCaption}
+                  liveVideoActive={liveVideoActive}
+                  liveVideoStream={liveVideoStream}
+                  onToggleMic={handleToggleMic}
+                  onToggleLiveVideo={handleToggleLiveVideo}
+                  onLogin={handleLogin}
+                  onLogout={handleLogout}
+                  onNewSession={handleNewSession}
+                  onOpenSession={handleOpenSession}
+                  onDeleteSession={handleDeleteSession}
+                  onSendMessage={handleSendMessage}
+                  onConfirmTicket={handleConfirmTicket}
+                  onUploadMedia={handleUploadMedia}
+                  onOpenAlert={(al) => setEmergencyAlert(al)}
+                  onQuickAlertAction={handleQuickAlertAction}
+                  actingAlert={actingAlert}
+                  alertOverlay={renderEmergencyAlertModal('desktop')}
+                />
+              </div>
+            ) : (
+              <div className="flex-1 overflow-y-auto py-4 flex justify-center">
+                <AndroidFrame
+                  micActive={micActive}
+                  notification={notification}
+                  onDismissNotification={() => setNotification(null)}
+                  activeAlerts={activeAlerts}
+                  inPhoneOverlay={renderEmergencyAlertModal('phone')}
+                  onOpenAlert={(al) => setEmergencyAlert(al)}
+                  onQuickAlertAction={handleQuickAlertAction}
+                  actingAlert={actingAlert}
+                  onOpenFullScreen={() => setFullAppMode(true)}
+                >
+                  <MobileApp
+                    user={user}
+                    directoryProfile={directoryProfile}
+                    personas={personas}
+                    messages={messages}
+                    chatSessions={chatSessions}
+                    activeSessionId={activeSessionId}
+                    onNewSession={handleNewSession}
+                    onOpenSession={handleOpenSession}
+                    onDeleteSession={handleDeleteSession}
+                    tickets={tickets}
+                    rbacScope={rbacScope}
+                    activeLanguage={activeLanguage}
+                    onChangeLanguage={handleChangeLanguage}
+                    activeGuide={activeGuide}
+                    defaultSchematic={defaultSchematic}
+                    geoContext={geoContext}
+                    uiTier={uiTier}
+                    micActive={micActive}
+                    liveStatus={liveStatus}
+                    liveVoiceState={liveVoiceState}
+                    liveCaption={liveCaption}
+                    liveAgentCaption={liveAgentCaption}
+                    liveVideoActive={liveVideoActive}
+                    liveVideoStream={liveVideoStream}
+                    onToggleMic={handleToggleMic}
+                    onToggleLiveVideo={handleToggleLiveVideo}
+                    onSendVoiceAudio={handleSendVoiceAudio}
+                    onUseRealGPS={handleUseRealGPS}
+                    onLogin={handleLogin}
+                    onLogout={handleLogout}
+                    onSendMessage={handleSendMessage}
+                    onConfirmTicket={handleConfirmTicket}
+                    onUploadMedia={handleUploadMedia}
+                    onSelectGuideAction={handleSelectGuideAction}
+                  />
+                </AndroidFrame>
+              </div>
+            )}
           </div>
         ) : activeTab === 'voice360' ? (
           <div className="h-full overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-[1440px] mx-auto">
@@ -1061,7 +1174,6 @@ export const App: React.FC = () => {
           />
         )}
       </main>
-      {renderEmergencyAlertModal()}
     </div>
   );
 };
