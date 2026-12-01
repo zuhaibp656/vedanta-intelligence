@@ -189,15 +189,46 @@
       box-shadow: 0 12px 32px rgba(66,133,244,0.09);
     }
     .phone {
-      width: 298px; height: 500px;
-      background: #18181b; border-radius: 38px; padding: 10px;
-      box-shadow: 0 26px 56px rgba(15, 23, 42, 0.22), inset 0 0 0 1.5px rgba(255,255,255,0.12);
+      width: 312px; height: 590px;
+      background: #18181b; border-radius: 38px; padding: 9px;
+      box-shadow: 0 26px 56px rgba(15, 23, 42, 0.24), inset 0 0 0 1.5px rgba(255,255,255,0.14);
       display: flex; flex-direction: column;
     }
     .phone-screen {
-      flex: 1; background: #f8fafc; border-radius: 29px; overflow: hidden;
-      display: flex; flex-direction: column;
+      flex: 1; background: #ffffff; border-radius: 30px; overflow: hidden;
+      display: flex; flex-direction: column; position: relative;
     }
+    .real-shot-img {
+      width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;
+    }
+    .frame-tabs {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 10px;
+    }
+    .frame-tab {
+      border: 1px solid #cbd5e1; background: rgba(255,255,255,0.92); color: #334155;
+      font-family: inherit; font-size: 10.5px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s ease;
+    }
+    .frame-tab:hover { border-color: #00529B; color: #00529B; }
+    .frame-tab.on { background: #00529B; border-color: #00529B; color: #ffffff; box-shadow: 0 2px 8px rgba(0,82,155,0.28); }
+    .story-step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .story-step-card {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 13px 14px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .story-step-num {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #00529B;
+    }
+    .story-step-title { font-size: 13px; font-weight: 800; color: #0f172a; line-height: 1.25; }
+    .story-step-desc { font-size: 11.5px; color: #475569; line-height: 1.45; }
+    .tool-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .tool-chip {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 7px;
+      text-align: center; cursor: pointer; transition: all 0.16s ease;
+    }
+    .tool-chip:hover, .tool-chip.on { border-color: #00529B; background: #eff6ff; }
+    .tool-chip img { width: 100%; height: 48px; object-fit: contain; border-radius: 6px; background: #fff; }
+    .tool-chip span { display: block; font-size: 9.5px; font-weight: 700; color: #0f172a; margin-top: 4px; line-height: 1.2; }
     .phone-status {
       height: 30px; padding: 0 16px; background: #ffffff;
       display: flex; align-items: center; justify-content: space-between;
@@ -294,15 +325,16 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="hex-logo">VS</div>
-      <span>Vedanta Intelligence (VI)</span>
+      <img src="vedanta-vi-logo.svg" alt="VI" style="width:32px;height:32px;border-radius:9px;border:1px solid #e2e8f0;background:#fff;padding:2px;" />
+      <span style="color:#003d73;font-weight:800;">Vedanta Intelligence <span style="color:#00A651;">(VI)</span></span>
     </div>
 
     <nav class="dot-nav" id="dot-nav"></nav>
 
     <div class="controls">
+      <a class="btn" href="http://zuhaib-linux.c.googlers.com:8125" target="_blank" style="border-color:#00A651;color:#006b34;background:#ecfdf5;">▶ Live App ↗</a>
       <button class="btn" onclick="openGenArch('gcp')">GenArch</button>
-      <button class="btn btn-copper" onclick="openExportModal()">⬇ Export PDF / Slides</button>
+      <button class="btn btn-copper" onclick="openExportModal()">⬇ Export PDF</button>
       <button class="btn btn-primary" id="btn-play" onclick="togglePlay()">Play Story</button>
       <button class="btn" id="btn-prev" onclick="go(idx - 1)">←</button>
       <button class="btn" id="btn-next" onclick="go(idx + 1)">→</button>
@@ -484,6 +516,47 @@
       maps: { title: 'Live GPS & Weather Context', badge: 'Phone GPS / Google Maps', color: '#be123c', text: 'Provides real-time mine location, nearest emergency assembly point, and live local rain/heat/wind conditions.' }
     };
 
+    var frameChoice = {};
+    var selectedToolBp = 'bp_jackhammer_tex280pe.jpg';
+
+    function setFrame(sceneKey, imgSrc) {
+      frameChoice[sceneKey] = imgSrc;
+      render();
+    }
+    function setToolBp(file) {
+      selectedToolBp = file;
+      render();
+    }
+
+    function realAppPhone(sceneKey, badgeTxt, frames) {
+      var activeSrc = frameChoice[sceneKey] || frames[0].src;
+      var activeObj = frames.find(function(f) { return f.src === activeSrc; }) || frames[0];
+      return '<div class="device-stage">' +
+        '<div style="font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#00529B;background:#ffffff;border:1px solid #bfdbfe;padding:4px 11px;border-radius:999px;margin-bottom:9px;box-shadow:0 2px 8px rgba(0,82,155,0.08);">● REAL APP CAPTURE • ' + badgeTxt + '</div>' +
+        '<div class="phone">' +
+          '<div class="phone-screen">' +
+            '<img class="real-shot-img" src="story_media/' + activeObj.src + '" alt="' + activeObj.label + '" />' +
+          '</div>' +
+        '</div>' +
+        '<div class="frame-tabs">' +
+          frames.map(function(f) {
+            var on = f.src === activeObj.src ? ' on' : '';
+            return '<button class="frame-tab' + on + '" onclick="setFrame(\'' + sceneKey + '\', \'' + f.src + '\')">' + f.label + '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    }
+
+    function stepCards(items) {
+      return '<div class="story-step-grid">' + items.map(function(it) {
+        return '<div class="story-step-card" style="border-top:3px solid ' + it.color + ';">' +
+          '<div class="story-step-num" style="color:' + it.color + ';">' + it.step + '</div>' +
+          '<div class="story-step-title">' + it.title + '</div>' +
+          '<div class="story-step-desc">' + it.desc + '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
     function phoneCard(appTitle, statusTxt, statusColor, bodyHtml) {
       return '<div class="device-stage">' +
         '<div class="phone">' +
@@ -663,240 +736,181 @@
     }
 
     var SCENES = [
-      // 1. MEET RAMESH
+      // 1. DAY 1 NEW JOINER REALITY
       {
-        short: 'Worker',
-        kicker: '01 • THE FRONTLINE REALITY',
-        title: 'Meet Ramesh — 3rd-Party Ground Operator in Odisha',
+        short: 'Day 1 Joiner',
+        kicker: 'CHAPTER 01 • DAY-1 CONTRACTUAL NEW JOINER',
+        title: 'Meet Ramesh — Day 1 Ground Worker Across 92,000 Contractual Staff',
+        kpiVal: '85%',
+        kpiLbl: 'Contractual Workforce',
+        takeaway: '<strong>The Real Story:</strong> With 92,000 contractual vs. 12,000 permanent staff across India\'s mining, aluminium &amp; zinc sites, Day-1 workers face instant skill, language &amp; safety gaps.',
+        left: function() {
+          return realAppPhone('s1', 'LIVE ONBOARDING FLOW', [
+            { src: 'story_01_onboarding.gif', label: '▶ Full Flow GIF' },
+            { src: '01a_login.png', label: '1. Sign-In' },
+            { src: '01b_home_voice_orb.png', label: '2. Voice Orb' },
+            { src: '01d_worker_profile.png', label: '3. Worker Profile' }
+          ]);
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:14px;">' +
+            stepCards([
+              { step: '01 • ZERO-FRICTION LOGIN', title: 'Instant Persona & Site Context', desc: 'Ramesh signs in on his phone. VI immediately knows his role (3rd-party ground crew), Odisha Zone A GPS/weather, and active skill gaps.', color: '#00529B' },
+              { step: '02 • ALL-LANGUAGE VOICE ORB', title: 'Speak Naturally in 0.91 Seconds', desc: 'Powered by Gemini Live neural audio — auto-detects and switches mid-sentence across Odia, Hindi, Mewari, Urdu, Kashmiri, Assamese & English.', color: '#00A651' },
+              { step: '03 • TOKEN-SMART LIVE VIDEO', title: 'Live Video Toggle (OFF by Default)', desc: 'Audio-only by default to keep cloud costs low; one tap flips Live Camera ON (1 FPS) only when Ramesh needs VI to inspect a machine or hazard.', color: '#7c3aed' }
+            ]) +
+            '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:14px;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+              '<div style="font-size:12px;color:#0c4a6e;"><strong>Enterprise Demo Data Ready:</strong> 1,204,000 live SQLite lake rows (104k roster • 1M SCADA telemetry • 50k DRONA hazards • 50k tools/PPE) + 5 printable PDF manuals.</div>' +
+            '</div>' +
+            capRow([['92k Contractual / 12k Perm', 'Workforce Roster', 'em'], ['0.91s Live Voice', 'Gemini Live PCM', 'in'], ['Live Video Switch', 'Cost-Controlled 1 FPS', 'co']]) +
+          '</div>';
+        }
+      },
+      // 2. CLOSING THE SKILL GAP
+      {
+        short: 'Skill Gap',
+        kicker: 'CHAPTER 02 • CLOSING THE SKILL GAP',
+        title: 'Unfamiliar Tool on Shift 1? Instant Level-1 Guidance & Safe Boundaries',
+        kpiVal: '0.91s',
+        kpiLbl: 'Live Voice First-Audio',
+        takeaway: '<strong>Closing Skill Gaps Safely:</strong> VI separates safe Level-1 field checks from workshop-only repairs — never asking a Day-1 worker to disassemble machinery.',
+        left: function() {
+          return realAppPhone('s2', 'SKILL-GAP TROUBLESHOOTING', [
+            { src: 'story_02_skill_gap.png', label: '1. Level-1 Triage' },
+            { src: 'story_03_blueprint.png', label: '2. CAD Blueprint' },
+            { src: 'story_03_3d.png', label: '3. Interactive 3D' }
+          ]);
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:14px;">' +
+            stepCards([
+              { step: 'STEP 1 • WORKER ASKS BY VOICE', title: 'Atlas Copco TEX 280PE Losing Power', desc: 'Ramesh notices weak impact blows and exhaust icing. Instead of guessing or reading 200-page English PDFs, he asks VI naturally.', color: '#00529B' },
+              { step: 'STEP 2 • SCATTERED CORPUS RAG', title: 'Pulls OEM Specs & Field Wiki', desc: 'VI queries SharePoint SOPs, SAP PM work orders, and field wikis — giving 3 safe 2-minute Level-1 checks (6.0 bar air, water trap, lubricator oil).', color: '#00A651' },
+              { step: 'STEP 3 • WORKSHOP BOUNDARY', title: 'Pre-Populated Repair Request', desc: 'If icing persists, VI tells Ramesh to STOP & tag out — pre-filling the SAP PM Workshop ticket with checks done & spare BOM for 1-tap approval.', color: '#ea4335' }
+            ]) +
+            capRow([['Level-1 vs Workshop Gate', 'Zero Unsafe DIY', 'ro'], ['5 Scattered Enterprise Repos', 'SOP + SAP PM + Wiki', 'em'], ['All-Language Auto Switch', 'No Manual Picker', 'in']]) +
+          '</div>';
+        }
+      },
+      // 3. VISUAL MASTERY — 5 POLISHED TOOLS (CAD BLUEPRINTS + 3D + YOUTUBE)
+      {
+        short: '3D & Blueprints',
+        kicker: 'CHAPTER 03 • VISUAL MASTERY FOR EVERY SHIFT',
+        title: '3-View CAD Blueprints, Precision 3D & YouTube Videos for 5 Core Tools',
+        kpiVal: '5 Tools',
+        kpiLbl: 'Polished CAD + 3D + Video',
+        takeaway: '<strong>Built Once, Reused Everywhere:</strong> Workers tap Blueprint, 3D, or Watch Video right inside chat — and every generated guide is cached for all future shifts.',
+        left: function() {
+          return realAppPhone('s3', 'LIVE CAD BLUEPRINT & 3D', [
+            { src: 'story_03_visual_mastery.gif', label: '▶ Full Flow GIF' },
+            { src: 'story_03_blueprint.png', label: 'CAD Blueprint' },
+            { src: 'story_03_3d.png', label: 'Interactive 3D' },
+            { src: selectedToolBp, label: 'Full CAD Sheet' }
+          ]);
+        },
+        right: function() {
+          var tools = [
+            { f: 'bp_jackhammer_tex280pe.jpg', n: 'TEX 280PE Jackhammer' },
+            { f: 'bp_fire_extinguisher_pass.jpg', n: 'Fire Extinguisher PASS' },
+            { f: 'bp_oil_spill_boom_kit.jpg', n: 'Yellow Oil Spill Boom' },
+            { f: 'bp_miner_cap_lamp_ppe.jpg', n: 'Cap Lamp, Torch & PPE' },
+            { f: 'bp_loto_crusher_panel.jpg', n: 'Crusher LOTO Kit' }
+          ];
+          return '<div style="display:flex;flex-direction:column;gap:12px;">' +
+            '<div style="font-size:11.5px;font-weight:700;color:#475569;">Click any of our 5 Polished Demo Tools to preview its Orthographic 3-View CAD Blueprint:</div>' +
+            '<div class="tool-strip">' +
+              tools.map(function(t) {
+                var on = selectedToolBp === t.f ? ' on' : '';
+                return '<div class="tool-chip' + on + '" onclick="setToolBp(\'' + t.f + '\');setFrame(\'s3\',\'' + t.f + '\')">' +
+                  '<img src="story_media/' + t.f + '" alt="' + t.n + '"/><span>' + t.n + '</span></div>';
+              }).join('') +
+            '</div>' +
+            stepCards([
+              { step: 'ORTHOGRAPHIC CAD', title: '3-View Engineering Line Art', desc: 'Clean front/side/rear blueprints show exact latches, pull-pins, yellow boom rings, cap lamp switches & LOTO hasps.', color: '#00529B' },
+              { step: 'INTERACTIVE 3D STUDIO', title: 'Rotate & Tap Highlighted Parts', desc: 'Real-time PBR Three.js models let workers inspect yellow absorbent booms, PASS levers, or LOTO padlocks from any angle.', color: '#7c3aed' },
+              { step: 'REAL YOUTUBE TRAINING', title: 'Playable Videos Inside Chat', desc: 'Real embedded YouTube demos for Oil Spill Kits, Fire Extinguisher PASS & Class D Metal Fires, LOTO, Cap Lamps & Safety Harnesses.', color: '#ea4335' }
+            ]) +
+          '</div>';
+        }
+      },
+      // 4. COMPLIANCE — ACTIVE SAFETY GATE, LOTO & SHIFT HANDOVER
+      {
+        short: 'Compliance',
+        kicker: 'CHAPTER 04 • ZERO-HARM COMPLIANCE & LOTO',
+        title: 'Active Safety Gates, Voice Checklists & Multi-Shift Handover Memory',
+        kpiVal: '100%',
+        kpiLbl: 'Verified Compliance Trail',
+        takeaway: '<strong>Compliance Without Paperwork:</strong> Active Safety Gates hold work until every step is verified by tap or voice, and LOTO tags carry over seamlessly to the next shift.',
+        left: function() {
+          return realAppPhone('s4', 'SAFETY GATE & HANDOVER', [
+            { src: 'story_04_compliance.gif', label: '▶ Full Flow GIF' },
+            { src: '04a_compliance_hold.png', label: '1. Gate HOLD' },
+            { src: '04b_compliance_cleared.png', label: '2. Gate CLEARED' },
+            { src: '04c_shift_handover.png', label: '3. Shift Memory' }
+          ]);
+        },
+        right: function() {
+          return '<div style="display:flex;flex-direction:column;gap:14px;">' +
+            stepCards([
+              { step: '01 • ACTIVE SAFETY GATE', title: 'WORK BLOCKED → CLEARED', desc: 'Hazardous tasks start in red HOLD status. Every mandatory SOP step (5m cordon, valve isolation, LOTO padlock) must be verified to unlock PASS.', color: '#dc2626' },
+              { step: '02 • HANDS-FREE VOICE CHECKS', title: 'Say “Completed Step 1”', desc: 'Wearing thick gloves? Ramesh checks off SOP items by voice. Once all steps finish, VI surfaces Next Course of Action automatically.', color: '#00A651' },
+              { step: '03 • MULTI-SHIFT MEMORY', title: 'Zero Lost LOTO Tags', desc: 'Shift A handovers, active LOTO padlocks, and open hazards persist in Shift Handover Memory so Shift B starts with full situational awareness.', color: '#00529B' }
+            ]) +
+            capRow([['Active Safety Gate', 'HOLD → PASS', 'ro'], ['Voice Checklists', 'Glove-Friendly UX', 'em'], ['Shift Handover Bank', 'LOTO Continuity', 'in']]) +
+          '</div>';
+        }
+      },
+      // 5. INTELLIGENT HAZARD & FIRE RESPONSE
+      {
+        short: 'Hazard & Fire',
+        kicker: 'CHAPTER 05 • INTELLIGENT HAZARD & FIRE TRIAGE',
+        title: 'Never Blindly Assumes — Probes, Visually Verifies Oil vs. Acid vs. Fire',
         kpiVal: 'Zero',
-        kpiLbl: 'Room for Safety Error',
-        takeaway: '<strong>The Challenge:</strong> High contractor turnover &amp; regional language barriers create risk across everyday operations and emergencies.',
+        kpiLbl: 'Blind Hallucinations',
+        takeaway: '<strong>True Field Intelligence:</strong> No photo yet? VI gives safe precautions and asks for a photo/Live Video before distinguishing oil containment vs. acid evacuation vs. fire extinguisher class.',
         left: function() {
-          return phoneCard('Vedanta Intelligence (VI)', 'Odisha • Zone A', '#0f766e', '' +
-            '<div style="text-align:center;padding:4px 0;">' +
-              '<div style="width:52px;height:52px;border-radius:50%;background:#f0fdfa;color:#0f766e;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;border:1px solid #99f6e4;">RM</div>' +
-              '<div style="font-size:17px;font-weight:700;">Ramesh Majhi</div>' +
-              '<div style="font-size:12px;color:#475569;margin-top:3px;">Contractor Crew • Odia / Hindi</div>' +
-            '</div>' +
-            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:15px;padding:13px;">' +
-              '<div style="font-size:10px;color:#64748b;font-weight:700;">ACTIVE SHIFT • CRUSHER ZONE A</div>' +
-              '<div style="display:flex;justify-content:space-between;margin-top:10px;">' +
-                '<div><div style="font-size:15px;font-weight:700;">3rd Party</div><div style="font-size:11px;color:#64748b;">Extended Crew</div></div>' +
-                '<div style="text-align:right;"><div style="font-size:15px;font-weight:700;color:#c2410c;">2 Gaps</div><div style="font-size:11px;color:#64748b;">LOTO • Spill</div></div>' +
-              '</div>' +
-            '</div>' +
-            '<div style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;border-radius:12px;padding:9px;font-size:11.5px;font-weight:700;text-align:center;">Voice-First Mode: Any Language</div>'
-          );
+          return realAppPhone('s5', 'NO-PHOTO → VISUAL VERIFY', [
+            { src: 'story_05_hazard_triage.gif', label: '▶ Full Flow GIF' },
+            { src: '05a_hazard_no_photo.png', label: '1. Probes First' },
+            { src: '05b_capture_sheet.png', label: '2. Real Photos' },
+            { src: '05c_hazard_verified_gate.png', label: '3. Verified SOP' }
+          ]);
         },
         right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
-            '<svg viewBox="0 0 760 190" style="width:100%;height:auto;">' +
-              '<path id="s1" d="M 115 95 L 645 95" fill="none" stroke="#99f6e4" stroke-width="2.5" class="flow-line hot"/>' +
-              '<circle r="4.5" fill="#0f766e"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#s1"/></animateMotion></circle>' +
-              '<g transform="translate(15,26)"><rect width="200" height="138" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">SOPs &amp; Manuals</text><text x="100" y="78" text-anchor="middle" font-size="11.5" fill="#475569">PDFs • Sketches • Guides</text><text x="100" y="106" text-anchor="middle" font-size="10" fill="#64748b">Cloud Storage</text></g>' +
-              '<g transform="translate(280,26)"><rect width="200" height="138" rx="18" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c2410c">Site &amp; Crew Data</text><text x="100" y="78" text-anchor="middle" font-size="11.5" fill="#475569">Sensors • Certs • Gaps</text><text x="100" y="106" text-anchor="middle" font-size="10" fill="#64748b">BigQuery • Roster</text></g>' +
-              '<g transform="translate(545,26)"><rect width="200" height="138" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">Vedanta Intelligence (VI)</text><text x="100" y="78" text-anchor="middle" font-size="11.5" fill="#475569">Voice + Visual Guidance</text><text x="100" y="106" text-anchor="middle" font-size="10" fill="#0f766e">Cloud Run • Vertex AI</text></g>' +
-            '</svg>' +
-            capRow([['Everyday Manuals', 'Cloud Storage', 'em'], ['Skill-Gap Aware', 'Workforce Roster', 'co'], ['All-Language AI', 'Gemini Live', 'in']]) +
+          return '<div style="display:flex;flex-direction:column;gap:14px;">' +
+            stepCards([
+              { step: 'OIL SPILL (CONTAIN)', title: 'Yellow Boom — NEVER Water!', desc: 'Verifies oil sheen via photo/Live Video, shows 3D yellow absorbent boom layout + YouTube Spill Kit video, and protects dewatering sumps.', color: '#d97706' },
+              { step: 'ACID / CHEMICAL SPILL', title: 'Evacuate 20m Upwind (HazMat)', desc: 'Distinguishes corrosive Bayer liquor/acid fumes — strictly forbids worker cleanup, triggers immediate evacuation & HazMat dispatch.', color: '#dc2626' },
+              { step: 'FIRE HAZARD PROTOCOL', title: 'Alarm First → PASS or RUN', desc: 'Orders pulling the MCP Fire Alarm FIRST, probes fire class (CO2 Electrical / Class D Metal — zero water!), or orders immediate EVACUATION if too huge.', color: '#b91c1c' }
+            ]) +
+            capRow([['Visual Verification First', 'Oil vs Acid vs Fire', 'co'], ['Playable YouTube Demos', 'Spill Kit & PASS', 'ro'], ['SHA-256 Evidence Hash', 'Tamper-Proof Audit', 'em']]) +
           '</div>';
         }
       },
-      // 2. VOICE + PHOTO + 10S VIDEO
+      // 6. HUMAN-IN-THE-LOOP TICKETS & MANAGER WAKE-UP RED ALERT
       {
-        short: 'Voice + 10s Video',
-        kicker: '02 • SPEAK, SNAP OR RECORD',
-        title: 'Speak Any Language, Snap a Photo or Record a 10-Second Video',
-        kpiVal: '10s Vid',
-        kpiLbl: 'Real-World Vision + Voice',
-        takeaway: '<strong>Real-World Intelligence:</strong> Upload any real hazard picture or 10-second video — Saathi understands what is happening and takes action.',
+        short: 'Manager Alert',
+        kicker: 'CHAPTER 06 • HUMAN APPROVAL & MANAGER RED ALERT',
+        title: '1-Tap Worker Approval → Live Red Wake-Up Alert on Supervisor & Manager App',
+        kpiVal: '7ms',
+        kpiLbl: 'Supervisor Red Pop-Up',
+        takeaway: '<strong>Closed-Loop Accountability:</strong> Worker only approves pre-filled tickets — and Supervisors/Managers immediately get a pulsing RED PRIORITY WAKE-UP ALERT (even on night shift) with ISO-45001 dossiers.',
         left: function() {
-          return phoneCard('Vedanta Intelligence (VI)', 'Odia (Auto)', '#0f766e', '' +
-            '<div style="text-align:center;">' +
-              '<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 0 9px #f0fdfa;">🎙️</div>' +
-              '<div style="display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:#0f766e;"><span class="wave"><i></i><i></i><i></i><i></i></span> Listening (Any Language)</div>' +
-            '</div>' +
-            '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:9px 11px;font-size:11.5px;color:#0f766e;font-weight:600;">"ତେଲ ଲିକ୍ ହୋଇଛି!" + 10s Leak Video</div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
-              '<div style="background:#fff7ed;border:1px solid #fed7aa;color:#c2410c;border-radius:10px;padding:8px 4px;text-align:center;font-size:10.5px;font-weight:700;">📷 Photo</div>' +
-              '<div style="background:#fff1f2;border:1px solid #fecdd3;color:#be123c;border-radius:10px;padding:8px 4px;text-align:center;font-size:10.5px;font-weight:700;">🎥 10s Vid</div>' +
-              '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 4px;text-align:center;font-size:10.5px;font-weight:700;">🖼️ Gallery</div>' +
-            '</div>'
-          );
+          return realAppPhone('s6', 'HITL → MANAGER RED ALERT', [
+            { src: 'story_06_manager_alert.gif', label: '▶ Full Flow GIF' },
+            { src: '06a_hitl_draft_card.png', label: '1. Pre-Filled Draft' },
+            { src: '06b_ticket_routed.png', label: '2. Routed + PDF' },
+            { src: '06c_manager_red_alert.png', label: '3. Manager Red Alert' }
+          ]);
         },
         right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
-            '<svg viewBox="0 0 760 200" style="width:100%;height:auto;">' +
-              '<path id="s2a" d="M 185 52 C 245 52, 245 100, 295 100" fill="none" stroke="#99f6e4" stroke-width="2.4" class="flow-line hot"/>' +
-              '<path id="s2b" d="M 185 100 L 295 100" fill="none" stroke="#fecdd3" stroke-width="2.4" class="flow-line hot"/>' +
-              '<path id="s2c" d="M 185 148 C 245 148, 245 100, 295 100" fill="none" stroke="#fed7aa" stroke-width="2.4" class="flow-line hot"/>' +
-              '<path id="s2d" d="M 485 100 L 555 100" fill="none" stroke="#c7d2fe" stroke-width="2.4" class="flow-line hot"/>' +
-              '<circle r="4" fill="#0f766e"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#s2a"/></animateMotion></circle>' +
-              '<circle r="4" fill="#be123c"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#s2b"/></animateMotion></circle>' +
-              '<circle r="4" fill="#c2410c"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s2c"/></animateMotion></circle>' +
-              '<circle r="4" fill="#4338ca"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#s2d"/></animateMotion></circle>' +
-              '<g transform="translate(15,24)"><rect width="170" height="52" rx="14" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/><text x="85" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Natural Voice</text></g>' +
-              '<g transform="translate(15,74)"><rect width="170" height="52" rx="14" fill="#fff1f2" stroke="#be123c" stroke-width="1.4"/><text x="85" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#be123c">10s Field Video</text></g>' +
-              '<g transform="translate(15,124)"><rect width="170" height="52" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/><text x="85" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">Real-World Photo</text></g>' +
-              '<g transform="translate(295,38)"><rect width="190" height="124" rx="20" fill="#eef2ff" stroke="#4338ca" stroke-width="1.8"/><text x="95" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="#4338ca">MULTIMODAL AI</text><text x="95" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Gemini Live + Flash</text><text x="95" y="92" text-anchor="middle" font-size="11" fill="#475569">Understands Real Footage</text></g>' +
-              '<g transform="translate(555,38)"><rect width="190" height="124" rx="20" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="95" y="50" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">5 Specialist Agents</text><text x="95" y="74" text-anchor="middle" font-size="11" fill="#0f766e">Fast Action &amp; Guidance</text><text x="95" y="96" text-anchor="middle" font-size="10.5" fill="#64748b">SOP • Ticket • Alert</text></g>' +
-            '</svg>' +
-            capRow([['10s Video Understanding', 'Gemini Multimodal', 'ro'], ['Auto Language Switch', 'Gemini Live', 'in'], ['Real-World Action', 'Google ADK', 'em']]) +
-          '</div>';
-        }
-      },
-      // 3. REAL-TIME ON-DEMAND 3D & MICRO-GIF -> SHARED LEARNING
-      {
-        short: 'Live 3D & GIF',
-        kicker: '03 • ON-DEMAND VISUAL GUIDES & SHARED LEARNING',
-        title: 'Generated in Real Time Per Use Case → Stored for Everyone to Reuse',
-        kpiVal: 'Live Gen',
-        kpiLbl: 'Saved for All Shifts',
-        takeaway: '<strong>Shared Field Learning:</strong> Animations &amp; 3D control highlights are built dynamically per use case, then saved in shared artifacts for everyone.',
-        left: function() {
-          return phoneCard('Live 3D Guide', 'Saved to Org', '#c2410c', '' +
-            '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:16px;padding:12px;text-align:center;">' +
-              '<svg viewBox="0 0 220 116" style="width:100%;height:auto;">' +
-                '<rect x="12" y="10" width="196" height="96" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>' +
-                '<circle cx="58" cy="58" r="17" fill="#fff1f2" stroke="#be123c" stroke-width="2"/><text x="58" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#be123c">STOP</text>' +
-                '<circle cx="112" cy="58" r="22" fill="none" stroke="#0f766e" stroke-width="2.5" opacity="0.5"><animate attributeName="r" values="17;25;17" dur="1.3s" repeatCount="indefinite"/></circle>' +
-                '<circle cx="112" cy="58" r="16" fill="#0f766e"/><text x="112" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">START</text>' +
-                '<rect x="160" y="36" width="14" height="44" rx="5" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>' +
-              '</svg>' +
-              '<div style="font-size:12px;font-weight:700;margin-top:6px;">Twist Yellow Lever 90° CW</div>' +
-              '<div style="font-size:10.5px;color:#64748b;">Built Live → Reused by All Workers</div>' +
-            '</div>' +
-            '<div style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;border-radius:12px;padding:9px;font-size:11.5px;font-weight:700;text-align:center;">Full 3D Mode • Lite 2D Toggle</div>'
-          );
-        },
-        right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
-            '<svg viewBox="0 0 760 190" style="width:100%;height:auto;">' +
-              '<path id="s3" d="M 115 95 L 645 95" fill="none" stroke="#fed7aa" stroke-width="2.5" class="flow-line hot"/>' +
-              '<circle r="4.5" fill="#c2410c"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s3"/></animateMotion></circle>' +
-              '<g transform="translate(15,28)"><rect width="200" height="134" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">1. Vision Reads</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#4338ca">Button, Lever or Hazard</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">From Photo / 10s Video</text></g>' +
-              '<g transform="translate(280,28)"><rect width="200" height="134" rx="18" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c2410c">2. Live Generation</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#0f172a">Short GIF + 3D Highlight</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#c2410c">Built On Demand</text></g>' +
-              '<g transform="translate(545,28)"><rect width="200" height="134" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">3. Shared Artifact</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Instant Org-Wide Reuse</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#0f766e">Builds Team Knowledge</text></g>' +
-            '</svg>' +
-            capRow([['On-Demand Animation', 'Real-Time Micro-GIF', 'co'], ['Interactive 3D Panel', 'FleetFlow-Style 3D', 'in'], ['Shared Learning Store', 'Cloud Storage', 'em']]) +
-          '</div>';
-        }
-      },
-      // 4. HAZARD CONTINGENCY + SCADA + AUTO REPORT
-      {
-        short: 'Hazard + EHS',
-        kicker: '04 • AUTONOMOUS SAFETY & REPORTING',
-        title: 'Hazard Video → Sensor Check → Step-by-Step Guide → Auto-Email',
-        kpiVal: '1-Tap',
-        kpiLbl: 'Auto SAP EHS Report',
-        takeaway: '<strong>Closed-Loop Safety:</strong> Saathi verifies live plant sensors, walks the worker through containment, and emails the Safety Officer automatically.',
-        left: function() {
-          return phoneCard('SAP EHS Alert', 'HIGH', '#be123c', '' +
-            '<div style="background:#0f172a;color:#fff;border-radius:14px;padding:12px;">' +
-              '<div style="font-size:10px;font-weight:700;color:#fbbf24;">SAP EHS • NOW</div>' +
-              '<div style="font-size:12.5px;font-weight:700;margin-top:3px;">INC-2026-4812 Logged &amp; Emailed</div>' +
-              '<div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">Sent to Vikram Singh • VED-SOP-HSE-014</div>' +
-            '</div>' +
-            '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:10px;font-size:11.5px;color:#be123c;"><strong>SCADA Match:</strong> Belt #4 hydraulic pressure dropped to <strong>94.2 bar</strong>.</div>' +
-            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;font-size:11.5px;line-height:1.5;">☑ 1. Cordon 5m perimeter<br/>☑ 2. Close Valve #B2<br/>☐ 3. Deploy oil boom</div>'
-          );
-        },
-        right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
-            '<svg viewBox="0 0 760 200" style="width:100%;height:auto;">' +
-              '<path id="s4a" d="M 175 100 C 230 100, 230 56, 285 56" fill="none" stroke="#fed7aa" stroke-width="2.4" class="flow-line hot"/>' +
-              '<path id="s4b" d="M 175 100 C 230 100, 230 144, 285 144" fill="none" stroke="#fecdd3" stroke-width="2.4" class="flow-line hot"/>' +
-              '<path id="s4c" d="M 485 56 C 525 56, 525 100, 560 100" fill="none" stroke="#99f6e4" stroke-width="2.4" class="flow-line hot"/>' +
-              '<path id="s4d" d="M 485 144 C 525 144, 525 100, 560 100" fill="none" stroke="#c7d2fe" stroke-width="2.4" class="flow-line hot"/>' +
-              '<circle r="4" fill="#c2410c"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s4a"/></animateMotion></circle>' +
-              '<circle r="4" fill="#be123c"><animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#s4b"/></animateMotion></circle>' +
-              '<circle r="4" fill="#0f766e"><animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#s4c"/></animateMotion></circle>' +
-              '<circle r="4" fill="#4338ca"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#s4d"/></animateMotion></circle>' +
-              '<g transform="translate(15,58)"><rect width="160" height="84" rx="16" fill="#fff" stroke="#be123c" stroke-width="1.6"/><text x="80" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">Hazard Footage</text><text x="80" y="58" text-anchor="middle" font-size="11" fill="#475569">Photo or 10s Video</text></g>' +
-              '<g transform="translate(285,18)"><rect width="200" height="76" rx="16" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><text x="100" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#c2410c">SCADA Telemetry</text><text x="100" y="54" text-anchor="middle" font-size="11" fill="#475569">Confirms Pressure Drop</text></g>' +
-              '<g transform="translate(285,106)"><rect width="200" height="76" rx="16" fill="#fff1f2" stroke="#be123c" stroke-width="1.5"/><text x="100" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">Safety &amp; EHS Agent</text><text x="100" y="54" text-anchor="middle" font-size="11" fill="#475569">Logs SAP EHS Ticket</text></g>' +
-              '<g transform="translate(560,52)"><rect width="185" height="96" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/><text x="92" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">Auto-Report Sync</text><text x="92" y="56" text-anchor="middle" font-size="11" fill="#0f172a">PDF + Supervisor Email</text><text x="92" y="76" text-anchor="middle" font-size="10.5" fill="#0f766e">Android Push Alert</text></g>' +
-            '</svg>' +
-            capRow([['Sensor Verification', 'SCADA Telemetry', 'co'], ['Incident Filing', 'SAP EHS Connector', 'ro'], ['Automated Escalation', 'Email & Push Alert', 'em']]) +
-          '</div>';
-        }
-      },
-      // 5. LIVE GPS + GOOGLE MAPS + WEATHER
-      {
-        short: 'GPS + Weather',
-        kicker: '05 • REAL-TIME LOCATION & SITE ENVIRONMENT',
-        title: 'Live Phone GPS & Accurate Google Maps Telemetry + Local Weather',
-        kpiVal: 'Live GPS',
-        kpiLbl: 'Site + Weather Aware',
-        takeaway: '<strong>Real-World Context:</strong> Real-time GPS on mobile (and accurate Google Maps mine coordinates in Simulator) fuses pit zone, weather &amp; assembly points.',
-        left: function() {
-          return phoneCard('Site Geo-Context', 'GPS Locked', '#0f766e', '' +
-            '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:14px;padding:12px;">' +
-              '<div style="font-size:10.5px;font-weight:800;color:#0f766e;">📍 LANJIGARH REFINERY • ZONE A</div>' +
-              '<div style="font-family:var(--mono);font-size:11px;color:#0f172a;margin-top:4px;">19.7082° N, 83.3915° E</div>' +
-              '<div style="font-size:11px;color:#475569;margin-top:4px;">Nearest Assembly: Gate 2 (140m)</div>' +
-            '</div>' +
-            '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:12px;">' +
-              '<div style="font-size:11px;font-weight:700;color:#c2410c;">🌦️ Live Site Weather Alert</div>' +
-              '<div style="font-size:11.5px;color:#0f172a;margin-top:3px;">31°C • Heavy Rain Forecast (18mm/hr)</div>' +
-              '<div style="font-size:10.5px;color:#475569;margin-top:2px;">Extra slip &amp; runoff caution added to Spill SOP</div>' +
-            '</div>'
-          );
-        },
-        right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
-            '<svg viewBox="0 0 760 190" style="width:100%;height:auto;">' +
-              '<path id="s5g" d="M 115 95 L 645 95" fill="none" stroke="#99f6e4" stroke-width="2.5" class="flow-line hot"/>' +
-              '<circle r="4.5" fill="#0f766e"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s5g"/></animateMotion></circle>' +
-              '<g transform="translate(15,28)"><rect width="200" height="134" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">1. Real-Time GPS</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Phone GPS / Sim Maps</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">Accurate Mine Coords</text></g>' +
-              '<g transform="translate(280,28)"><rect width="200" height="134" rx="18" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c2410c">2. Weather &amp; Zone</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Rain • Wind • Heat</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">Nearest Assembly Point</text></g>' +
-              '<g transform="translate(545,28)"><rect width="200" height="134" rx="18" fill="#eef2ff" stroke="#4338ca" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4338ca">3. Geo-Aware AI</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Auto-Tags Site &amp; Risk</text><text x="100" y="102" text-anchor="middle" font-size="10" fill="#64748b">Geo-Pinned EHS Ticket</text></g>' +
-            '</svg>' +
-            capRow([['Phone Geolocation', 'Real-Time GPS', 'em'], ['Simulator Telemetry', 'Google Maps Coords', 'co'], ['Live Weather', 'Site Risk Awareness', 'in']]) +
-          '</div>';
-        }
-      },
-      // 6. RBAC 360
-      {
-        short: 'RBAC 360',
-        kicker: '06 • ROLE-BASED VISIBILITY & LINKED HISTORY',
-        title: 'Per-User Chat & Ticket History Scoped by SSO Permissions',
-        kpiVal: '3 Tiers',
-        kpiLbl: 'Role-Based Access',
-        takeaway: '<strong>Production-Ready Security:</strong> Demo Email/Password auth simulates exact SSO permissions — Ground Worker, Site Supervisor, Senior Manager.',
-        left: function() {
-          var cfg = rbacRole === 'worker'
-            ? { name: 'Ramesh Majhi', role: 'ground_worker', scope: 'Own Tickets Only (1)', color: '#0f766e', bg: '#f0fdfa', items: ['INC-2026-0401 • Belt #4 Oil Spill'] }
-            : rbacRole === 'supervisor'
-            ? { name: 'Vikram Singh', role: 'shift_supervisor', scope: 'Odisha Site Tickets (2)', color: '#c2410c', bg: '#fff7ed', items: ['INC-2026-0401 • Ramesh (OPEN)', 'WO-2026-0812 • Panel 04 (IN PROG)'] }
-            : { name: 'Priya Nair', role: 'senior_manager', scope: 'All Sites + Assays (3+)', color: '#4338ca', bg: '#eef2ff', items: ['INC-2026-0401 • Odisha Zone A', 'WO-2026-0812 • Odisha Zone A', 'INC-2026-0398 • Rajasthan LHD-11'] };
-          return phoneCard('RBAC View', cfg.role, cfg.color, '' +
-            '<div style="background:' + cfg.bg + ';color:' + cfg.color + ';border-radius:14px;padding:12px;text-align:center;">' +
-              '<div style="font-size:15px;font-weight:700;">' + cfg.name + '</div>' +
-              '<div style="font-size:11.5px;margin-top:3px;font-weight:600;">' + cfg.scope + '</div>' +
-            '</div>' +
-            cfg.items.map(function(it) {
-              return '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;font-size:11.5px;font-weight:600;">' + it + '</div>';
-            }).join('')
-          );
-        },
-        right: function() {
-          return '<div style="display:flex;flex-direction:column;gap:18px;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;">' +
-              '<span style="font-size:12px;font-weight:700;color:#475569;">Switch Persona to Preview RBAC Scope:</span>' +
-              '<div class="seg">' +
-                '<button class="' + (rbacRole === 'worker' ? 'on' : '') + '" onclick="setRbac(\'worker\')">Ground Worker</button>' +
-                '<button class="' + (rbacRole === 'supervisor' ? 'on' : '') + '" onclick="setRbac(\'supervisor\')">Site Supervisor</button>' +
-                '<button class="' + (rbacRole === 'manager' ? 'on' : '') + '" onclick="setRbac(\'manager\')">Senior Manager</button>' +
-              '</div>' +
-            '</div>' +
-            '<svg viewBox="0 0 760 180" style="width:100%;height:auto;">' +
-              '<path id="s6" d="M 115 90 L 645 90" fill="none" stroke="#c7d2fe" stroke-width="2.5" class="flow-line hot"/>' +
-              '<circle r="4.5" fill="#4338ca"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#s6"/></animateMotion></circle>' +
-              '<g transform="translate(15,24)"><rect width="200" height="132" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Sign-In Layer</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">PoC: Email + Password</text><text x="100" y="98" text-anchor="middle" font-size="10.5" fill="#0f766e">Prod: SSO / Phone OTP</text></g>' +
-              '<g transform="translate(280,24)"><rect width="200" height="132" rx="18" fill="#eef2ff" stroke="#4338ca" stroke-width="1.6"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4338ca">Permission Scope</text><text x="100" y="78" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">' + (rbacRole === 'worker' ? 'Own History Only' : rbacRole === 'supervisor' ? 'Assigned Site Only' : 'All Sites &amp; Teams') + '</text></g>' +
-              '<g transform="translate(545,24)"><rect width="200" height="132" rx="18" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/><text x="100" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">Linked History</text><text x="100" y="76" text-anchor="middle" font-size="11" fill="#475569">Chats • EHS • PM • LIMS</text><text x="100" y="98" text-anchor="middle" font-size="10.5" fill="#64748b">Always Persisted</text></g>' +
-            '</svg>' +
-            capRow([['Modular Auth', 'SSO / Phone OTP Ready', 'in'], ['Role-Scoped History', 'Chats &amp; Tickets', 'em'], ['Exec Oversight', 'Cross-Site Analytics', 'co']]) +
+          return '<div style="display:flex;flex-direction:column;gap:14px;">' +
+            stepCards([
+              { step: '01 • AUTO-POPULATED DRAFT', title: 'Worker Only Approves', desc: 'VI pre-fills completed Level-1 checks, GPS/weather, photo evidence & spare BOM. Zero typing needed — worker taps Approve & Send.', color: '#00529B' },
+              { step: '02 • NIGHT-SHIFT RED POP-UP', title: 'Instant Manager Wake-Up Alert', desc: 'Switching to Shift Supervisor (Vikram) or Manager (Priya) triggers a pulsing RED priority modal with audio ping to Dispatch Crew or Approve Isolation.', color: '#dc2626' },
+              { step: '03 • ISO-45001 DOSSIER + RBAC', title: 'Audit-Ready Report & 3-Tier Scope', desc: 'Generates full ISO-45001 / SAP PM HTML reports with Risk Matrix & blueprints, strictly scoped by Worker → Site Supervisor → Senior Manager.', color: '#00A651' }
+            ]) +
+            capRow([['Human-in-the-Loop', 'Never Auto-Submits', 'em'], ['Live Red Wake-Up Modal', 'Supervisor & Manager', 'ro'], ['3-Tier RBAC + ISO-45001', 'Full Audit Trail', 'in']]) +
           '</div>';
         }
       },

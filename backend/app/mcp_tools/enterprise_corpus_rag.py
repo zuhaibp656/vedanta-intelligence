@@ -9,6 +9,7 @@ from typing import Any
 
 from app.config import DATA_DIR, GEMINI_API_KEY, GENERATED_CACHE_DIR
 from app.db.store import get_cached_asset, put_cached_asset
+from app.mcp_tools.polished_tools_3d import get_polished_3d_scene, get_polished_blueprint
 
 CORPUS_DIR = DATA_DIR / "enterprise_corpus"
 MODEL_3D = "gemini-3.8-flash"
@@ -71,8 +72,13 @@ def generate_dynamic_3d_scene_on_demand(
 ) -> dict[str, Any]:
     """Generates a realistic procedural Three.js 3D mechanical assembly in REAL TIME using Gemini (zero pre-built 3D).
 
-    Persists every generated 3D blueprint into SQLite `generated_assets_cache` for instant cross-shift reuse.
+    First checks the 5 blueprint-matched polished CAD 3D assemblies for instant precision rendering, then
+    persists any newly generated 3D blueprint into SQLite `generated_assets_cache` for cross-shift reuse.
     """
+    polished = get_polished_3d_scene(f"{machine_name} {focus_action} {context_summary}")
+    if polished:
+        return polished
+
     slug = re.sub(r"[^a-z0-9]+", "_", f"{machine_name}_{focus_action}".lower()).strip("_")[:64]
     cache_key = f"3d_{slug}_{hashlib.sha1(slug.encode()).hexdigest()[:8]}"
 
@@ -215,8 +221,13 @@ def generate_dynamic_blueprint_sketch_on_demand(
     """Generates a REAL high-resolution OEM Service Manual / Engineering CAD Blueprint PNG in REAL TIME
     using Gemini Image Generation (`gemini-3.1-flash-image`), grounded in scattered OEM specs & manuals.
 
-    Zero pre-built images: synthesized live on demand and persisted to `generated_assets_cache` for reuse.
+    Returns our 5 crisp 3-view orthographic CAD blueprints instantly for core mining tools/safety kits,
+    or synthesizes live on demand for any other machine.
     """
+    polished_bp = get_polished_blueprint(f"{machine_name} {focus_action} {context_summary}")
+    if polished_bp:
+        return polished_bp
+
     slug = re.sub(r"[^a-z0-9]+", "_", f"bpimg_{machine_name}_{focus_action}".lower()).strip("_")[:60]
     cache_key = f"bpimg_{slug}_{hashlib.sha1(slug.encode()).hexdigest()[:8]}"
 

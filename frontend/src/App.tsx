@@ -64,6 +64,30 @@ export const App: React.FC = () => {
   const activeSessionIdRef = useRef<string>('');
   const [mineSites, setMineSites] = useState<MineSite[]>([]);
   const [geoContext, setGeoContext] = useState<GeoContext | null>(null);
+  const [emergencyAlert, setEmergencyAlert] = useState<TicketRecord | null>(null);
+  const [actingAlert, setActingAlert] = useState(false);
+  const userRoleRef = useRef<string>('');
+
+  const playEmergencyBeep = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const ctx = new AudioCtx();
+      [0, 0.22].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.19);
+      });
+    } catch {
+      // ignore autoplay block
+    }
+  };
 
   const loadWorkspaceData = async () => {
     const [cfg, demo, sitesRes, geoRes] = await Promise.all([
@@ -87,16 +111,23 @@ export const App: React.FC = () => {
   };
 
   const refreshUserScopedData = async (currentSessId?: string) => {
-    const [tRes, cRes, dRes, tr, cache] = await Promise.all([
+    const [tRes, cRes, dRes, tr, cache, alRes] = await Promise.all([
       api.getTickets(),
       api.getChats(),
       api.getDirectoryProfile(),
       api.getTraces(),
       api.getAssetCache(),
+      api.getActiveAlerts().catch(() => ({ alerts: [] })),
     ]);
     setTickets(tRes.tickets);
     setRbacScope(tRes.rbac_scope);
     setDirectoryProfile(dRes.profile);
+    if (alRes.alerts && alRes.alerts.length > 0) {
+      setEmergencyAlert(alRes.alerts[0]);
+      playEmergencyBeep();
+    } else {
+      setEmergencyAlert(null);
+    }
     const sessions: ChatSession[] = cRes.sessions || [];
     setChatSessions(sessions);
     // Only populate active chat if a live session has started; NEVER auto-open old chats on login!
@@ -138,6 +169,11 @@ export const App: React.FC = () => {
         } else if (data.type === 'trace_snapshot') {
           setCallCounts(data.call_counts || {});
           setLastLatencyMs(data.last_latency_ms || {});
+        } else if (data.type === 'emergency_alert' && data.ticket) {
+          if (userRoleRef.current === 'shift_supervisor' || userRoleRef.current === 'senior_manager') {
+            setEmergencyAlert(data.ticket);
+            playEmergencyBeep();
+          }
         }
       } catch {
         // ignore parse errors
@@ -277,6 +313,116 @@ export const App: React.FC = () => {
   useEffect(() => {
     activeSessionIdRef.current = activeSessionId;
   }, [activeSessionId]);
+
+  useEffect(() => {
+    userRoleRef.current = user?.role || '';
+  }, [user?.role]);
+
+  const handleAlertAction = async (status: string, note: string) => {
+    if (!emergencyAlert || actingAlert) return;
+    setActingAlert(true);
+    try {
+      await api.actOnTicket(emergencyAlert.ticket_id, status, note);
+      setSignalBanner(`${user?.full_name} updated ${emergencyAlert.ticket_id} -> ${status}`);
+      setEmergencyAlert(null);
+      await refreshUserScopedData(activeSessionId);
+    } finally {
+      setActingAlert(false);
+    }
+  };
+
+  const renderEmergencyAlertModal = () => {
+    if (!emergencyAlert || !user || (user.role !== 'shift_supervisor' && user.role !== 'senior_manager')) {
+      return null;
+    }
+    return (
+      <div className="fixed inset-0 z-[100] bg-red-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl border-4 border-[#dc2626] animate-[pulse_2.2s_ease-in-out_infinite]">
+          <div className="bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#ef4444] text-white px-5 py-4 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-widest text-red-100 flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping" />
+                PRIORITY WAKE-UP ALERT • {emergencyAlert.severity}
+              </div>
+              <div className="text-base font-extrabold mt-0.5 leading-tight">
+                {emergencyAlert.title}
+              </div>
+            </div>
+            <button
+              onClick={() => setEmergencyAlert(null)}
+              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
+              title="Snooze alert"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="p-5 space-y-3.5 text-xs">
+            <div className="grid grid-cols-2 gap-2 bg-red-50 border border-red-200 rounded-2xl p-3">
+              <div>
+                <div className="text-[10px] font-bold text-red-700 uppercase">Ticket ID</div>
+                <div className="font-extrabold text-[#0f172a]">{emergencyAlert.ticket_id}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold text-red-700 uppercase">Raised By</div>
+                <div className="font-extrabold text-[#0f172a]">{emergencyAlert.reporter_name}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold text-red-700 uppercase">Site / Asset</div>
+                <div className="font-bold text-[#0f172a]">{emergencyAlert.site_id} • {emergencyAlert.asset_id}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold text-red-700 uppercase">SOP Standard</div>
+                <div className="font-bold text-[#0f172a]">{emergencyAlert.sop_reference}</div>
+              </div>
+            </div>
+
+            {emergencyAlert.photo_url && (
+              <div className="rounded-2xl overflow-hidden border border-red-200">
+                <img src={emergencyAlert.photo_url} alt="Incident Evidence" className="w-full h-36 object-cover" />
+              </div>
+            )}
+
+            <div className="text-[#334155] leading-relaxed bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl p-3">
+              {emergencyAlert.summary}
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                disabled={actingAlert}
+                onClick={() => handleAlertAction('ACKNOWLEDGED_DISPATCHED', 'Emergency response crew & fire/HSE team dispatched immediately.')}
+                className="w-full py-2.5 px-4 rounded-2xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-extrabold text-xs shadow-md cursor-pointer disabled:opacity-50"
+              >
+                {actingAlert ? 'Dispatching...' : '🚨 Acknowledge & Dispatch Emergency Crew'}
+              </button>
+              <button
+                disabled={actingAlert}
+                onClick={() => handleAlertAction('ISOLATION_APPROVED', 'Plant zone isolation & worker evacuation protocol formally approved.')}
+                className="w-full py-2.5 px-4 rounded-2xl bg-[#00529B] hover:bg-[#003d73] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                ✓ Approve Zone Isolation / Evacuation Order
+              </button>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <a
+                  href={emergencyAlert.report_html_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#00529B] hover:underline"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Open Full ISO-45001 Dossier ↗
+                </a>
+                <button
+                  onClick={() => setEmergencyAlert(null)}
+                  className="text-[11px] font-semibold text-[#64748b] hover:text-[#0f172a] cursor-pointer"
+                >
+                  Dismiss for Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   useEffect(() => {
     vedantaLiveClient.setCallbacks({
@@ -445,6 +591,7 @@ export const App: React.FC = () => {
             onSelectGuideAction={handleSelectGuideAction}
           />
         </div>
+        {renderEmergencyAlertModal()}
       </div>
     );
   }
@@ -880,6 +1027,7 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+      {renderEmergencyAlertModal()}
     </div>
   );
 };

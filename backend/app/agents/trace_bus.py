@@ -78,5 +78,17 @@ class TraceBus:
             self._clients.discard(ws)
         return record
 
+    async def broadcast_emergency_alert(self, ticket: dict[str, Any]) -> None:
+        """Broadcasts a live RED EMERGENCY ALERT event to all connected Supervisor/Manager clients."""
+        payload = {"type": "emergency_alert", "ticket": ticket}
+        stale: list[WebSocket] = []
+        for ws in list(self._clients):
+            try:
+                await ws.send_json(payload)
+            except Exception:
+                stale.append(ws)
+        for ws in stale:
+            self._clients.discard(ws)
+
 
 trace_bus = TraceBus()

@@ -88,24 +88,39 @@ interface Props {
 
 const SAMPLE_PROMPTS = [
   {
-    label: 'Oil Spill near Conveyor #4',
-    prompt: 'I found a hydraulic oil spill near Conveyor Belt 4, what should I do?',
-    photoUrl: '/scenarios/oil_spill_belt4.svg',
+    label: 'Real Photo — Hydraulic Oil Spill',
+    prompt: 'I found a hydraulic oil spill on the plant floor — how do I contain it with the yellow absorbent boom?',
+    photoUrl: '/scenarios/oil_spill_real.jpg',
   },
   {
-    label: 'How to Twist Interlock Lever',
-    prompt: 'How do I twist the yellow interlock lever to unlock the crusher door?',
-    photoUrl: '/scenarios/crusher_interlock.svg',
+    label: 'Real Photo — Acid / Chemical Spill',
+    prompt: 'There is a fuming acid chemical spill leaking from a pipe flange, what should I do?',
+    photoUrl: '/scenarios/acid_spill_real.jpg',
   },
   {
-    label: 'Hindi — Machine Start',
-    prompt: 'क्रशर मशीन कैसे चालू करें?',
-    photoUrl: '/scenarios/crusher_start.svg',
+    label: 'Real Photo — Fire / Metal Fire Hazard',
+    prompt: 'There is a fire with bright sparks near the smelter trough — which extinguisher do I use and how do I open it?',
+    photoUrl: '/scenarios/metal_fire_real.jpg',
   },
   {
-    label: 'Odia — Spill Help',
-    prompt: 'ତେଲ ଲିକ୍ ହୋଇଛି, କଣ କରିବି?',
-    photoUrl: '/scenarios/oil_spill_belt4.svg',
+    label: 'Real Photo — Huge Spreading Fire (Evacuate)',
+    prompt: 'There is a huge spreading fire with heavy smoke that cannot be controlled with one extinguisher!',
+    photoUrl: '/scenarios/metal_fire_real.jpg',
+  },
+  {
+    label: 'Real Photo — Crusher LOTO Interlock',
+    prompt: 'How do I twist the yellow interlock lever and apply my red LOTO padlock on Crusher Panel 04?',
+    photoUrl: '/scenarios/crusher_loto_real.jpg',
+  },
+  {
+    label: 'Real Photo — Miner Cap Lamp, Torch & PPE',
+    prompt: 'How do I check my underground miner cap lamp, emergency torch, 4-gas detector, and wear my safety harness?',
+    photoUrl: '/scenarios/miner_ppe_lamp_real.jpg',
+  },
+  {
+    label: 'Real Photo — Atlas Copco TEX 280PE Jackhammer',
+    prompt: 'My Atlas Copco TEX 280PE jackhammer has weak impact blows and exhaust icing — what safe checks can I do?',
+    photoUrl: '/scenarios/jackhammer_real.jpg',
   },
 ];
 
@@ -1298,12 +1313,12 @@ export const MobileApp: React.FC<Props> = ({
                   </div>
                 )}
 
-                {/* Company Training Video Provision Card (For Procedural / Containment Safety SOPs instead of Unrelated 3D!) */}
+                {/* Playable YouTube HSE Training Video & Printable PDF Manual Card */}
                 {m.sender === 'assistant' && m.metadata?.training_video && (
                   <div className="mt-3 p-3 rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-7 h-7 rounded-xl bg-[#e8f0fe] text-[#1a73e8] flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-xl bg-[#fce8e6] text-[#ea4335] flex items-center justify-center shrink-0">
                           <Video className="w-3.5 h-3.5" />
                         </div>
                         <div className="min-w-0">
@@ -1315,26 +1330,56 @@ export const MobileApp: React.FC<Props> = ({
                       </div>
                       <button
                         onClick={() => setExpandedVideoIdx(expandedVideoIdx === idx ? null : idx)}
-                        className="px-2.5 py-1 rounded-full bg-[#e8f0fe] text-[#1a73e8] text-[10px] font-bold hover:bg-[#d2e3fc] cursor-pointer shrink-0"
+                        className="px-2.5 py-1 rounded-full bg-[#ea4335] text-white text-[10px] font-bold hover:bg-[#c5221f] cursor-pointer shrink-0"
                       >
-                        {expandedVideoIdx === idx ? 'Hide' : 'Watch'}
+                        {expandedVideoIdx === idx ? 'Hide' : '▶ Watch'}
                       </button>
                     </div>
                     {expandedVideoIdx === idx && (
-                      <div className="rounded-xl bg-[#0f172a] text-white p-3 space-y-2 flow-card">
+                      <div className="rounded-xl bg-[#0f172a] text-white p-2.5 space-y-2 flow-card">
                         {m.metadata.training_video.embed_url ? (
-                          <video src={m.metadata.training_video.embed_url} controls className="w-full rounded-lg" />
-                        ) : (
-                          <div className="text-[10.5px] text-[#cbd5e1] space-y-1.5">
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-[#93c5fd]">
-                              Company Training Video Embed Ready ({m.metadata.training_video.video_id})
-                            </div>
-                            <ul className="space-y-1">
-                              {(m.metadata.training_video.chapters || []).map((ch: string, ci: number) => (
-                                <li key={ci} className="text-[10.5px] text-[#e2e8f0]">▶ {ch}</li>
-                              ))}
-                            </ul>
+                          <div className="w-full aspect-video rounded-lg overflow-hidden bg-black">
+                            <iframe
+                              src={m.metadata.training_video.embed_url}
+                              title={m.metadata.training_video.title}
+                              className="w-full h-full border-0"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                            />
                           </div>
+                        ) : null}
+                        {Array.isArray(m.metadata.training_video.secondary_videos) && m.metadata.training_video.secondary_videos.length > 0 && (
+                          <div className="space-y-1.5 pt-1">
+                            <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#93c5fd]">
+                              More Demo Training Videos
+                            </div>
+                            {m.metadata.training_video.secondary_videos.map((sv: any, svi: number) => (
+                              <a
+                                key={svi}
+                                href={String(sv.embed_url || '').replace('/embed/', '/watch?v=')}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] text-white font-semibold"
+                              >
+                                ▶ {sv.title} ↗
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                        <ul className="space-y-1 pt-1">
+                          {(m.metadata.training_video.chapters || []).map((ch: string, ci: number) => (
+                            <li key={ci} className="text-[10px] text-[#cbd5e1]">• {ch}</li>
+                          ))}
+                        </ul>
+                        {m.metadata.training_video.pdf_url && (
+                          <a
+                            href={m.metadata.training_video.pdf_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#00529B] text-white text-[10px] font-bold hover:bg-[#003d73]"
+                          >
+                            <FileText className="w-3 h-3" /> Open Printable PDF Manual ↗
+                          </a>
                         )}
                       </div>
                     )}

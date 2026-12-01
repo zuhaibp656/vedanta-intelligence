@@ -13,13 +13,14 @@ from pydantic import BaseModel
 from app.agents.orchestrator import confirm_and_log_ticket_turn, run_media_orchestrator_turn, run_orchestrator_turn, run_voice_audio_turn
 from app.agents.trace_bus import trace_bus
 from app.auth.router import get_current_user, router as auth_router
-from app.config import FRONTEND_DIST_DIR, GENERATED_CACHE_DIR, RUN_MODE, SAMPLE_MEDIA_DIR, load_brand_config
+from app.config import DATA_DIR, FRONTEND_DIST_DIR, GENERATED_CACHE_DIR, RUN_MODE, SAMPLE_MEDIA_DIR, load_brand_config
 from app.db.store import (
     create_shift_handover,
     delete_chat_session,
     get_directory_profile,
     get_ticket_by_id,
     init_db,
+    list_active_alerts_for_user,
     list_cached_assets,
     list_chat_history_for_user,
     list_domain_skills,
@@ -27,9 +28,10 @@ from app.db.store import (
     list_shift_handovers,
     list_tickets_for_user,
     reset_demo_state,
+    update_ticket_status,
 )
 from app.live.session import handle_live_websocket
-from app.mcp_tools import connectors, enterprise_corpus_rag, geo_weather_connector
+from app.mcp_tools import connectors, enterprise_corpus_rag, geo_weather_connector, polished_tools_3d
 from app.media.micro_gif import generate_dynamic_action_gif
 from app.reports.incident_html import render_incident_report_html
 
@@ -48,6 +50,9 @@ app.add_middleware(
 app.include_router(auth_router)
 app.mount("/media/generated_cache", StaticFiles(directory=str(GENERATED_CACHE_DIR)), name="generated_cache")
 app.mount("/media/sample_media", StaticFiles(directory=str(SAMPLE_MEDIA_DIR)), name="sample_media")
+PDFS_DIR = DATA_DIR / "enterprise_lake" / "pdfs"
+PDFS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media/pdfs", StaticFiles(directory=str(PDFS_DIR)), name="enterprise_pdfs")
 
 
 class InteractRequest(BaseModel):
@@ -245,6 +250,39 @@ def get_tickets(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, A
     tickets = list_tickets_for_user(user)
     scope = "ALL_SITES" if user["role"] == "senior_manager" else f"SITE:{user['site_id']}" if user["role"] == "shift_supervisor" else f"USER:{user['user_id']}"
     return {"rbac_scope": scope, "role": user["role"], "count": len(tickets), "tickets": tickets}
+
+
+@app.get("/api/alerts/active")
+def get_active_alerts(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    alerts = list_active_alerts_for_user(user)
+    return {"role": user["role"], "count": len(alerts), "alerts": alerts}
+
+
+class TicketActionRequest(BaseModel):
+    status: str = "ACKNOWLEDGED_DISPATCHED"
+    action_note: str = ""
+
+
+@app.post("/api/tickets/{ticket_id}/action")
+async def act_on_ticket(ticket_id: str, body: TicketActionRequest, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    updated = update_ticket_status(ticket_id, body.status, user["full_name"], body.action_note)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    await trace_bus.emit(
+        session_id="MGR-ACTION",
+        user_id=user["user_id"],
+        agent_name="safety_ehs_agent",
+        tool_name="supervisor_incident_action",
+        system_name="sap_ehs_mcp",
+        latency_ms=42,
+        summary=f"{user['full_name']} ({user['role']}) marked {ticket_id} -> {body.status}",
+    )
+    return {"ticket": updated}
+
+
+@app.get("/api/lake/stats")
+def get_lake_stats() -> dict[str, Any]:
+    return polished_tools_3d.get_enterprise_lake_stats()
 
 
 @app.get("/api/chats")

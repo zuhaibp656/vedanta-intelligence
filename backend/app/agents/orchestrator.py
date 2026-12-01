@@ -8,7 +8,7 @@ from typing import Any
 from app.agents.trace_bus import trace_bus
 from app.config import GCP_PROJECT_ID, GCP_REGION, GEMINI_API_KEY
 from app.db.store import append_chat_message, list_chat_history_for_user, list_tickets_for_user
-from app.mcp_tools import connectors, enterprise_corpus_rag, geo_weather_connector
+from app.mcp_tools import connectors, enterprise_corpus_rag, geo_weather_connector, polished_tools_3d
 from app.media.micro_gif import generate_dynamic_action_gif
 from app.vision.multimodal_analyzer import analyze_real_world_media
 
@@ -163,8 +163,8 @@ async def run_orchestrator_turn(
         summary=f"Auto-detected {lang} • routing intent across specialist sub-agents",
     )
 
-    # 1. Safety / Hazard / Spill Contingency Sub-Agent
-    if any(k in combined for k in ("spill", "oil", "acid", "chemical", "leak", "hazard", "fire", "smoke", "emergency", "tel gir", "ତେଲ")):
+    # 1. Safety / Hazard / Spill / Fire Contingency Sub-Agent
+    if any(k in combined for k in ("spill", "oil", "acid", "chemical", "leak", "hazard", "fire", "flame", "extinguisher", "smoke", "emergency", "aag", "tel gir", "ତେଲ")):
         return await _run_safety_ehs_workflow(user, session_id, message, lang, asset_id, t0, photo_label=photo_label, photo_url=photo_url)
 
     # 2. Explicit Custom Task / Ticket Creation ("log a ticket", "create maintenance request", "report ...")
@@ -200,20 +200,142 @@ async def _run_safety_ehs_workflow(
     - If a simulated/verified Belt #4 photo IS attached, run the grounded oil-spill SOP workflow.
     """
     has_visual = bool(photo_label or photo_url)
+    low_msg = f"{message} {photo_label}".lower()
+    is_fire = any(k in low_msg for k in ("fire", "flame", "extinguisher", "burn", "smoke", "aag", "class d", "metal fire"))
+    is_huge_fire = is_fire and any(k in low_msg for k in ("huge", "big", "large", "spreading", "out of control", "massive", "uncontrolled", "heavy smoke", "explosion"))
+    is_acid = any(k in low_msg for k in ("acid", "caustic", "chemical", "bayer", "corrosive", "fume"))
+
     sops = connectors.search_sop_documents(message or "oil spill hydraulic hazard")
     sop = sops[0]
+    training_video = polished_tools_3d.get_training_video_for_topic(low_msg)
+    drona_hits = polished_tools_3d.query_lake_drona_precedents("Fire" if is_fire else "Acid" if is_acid else "Oil Spill", limit=2)
+
     await trace_bus.emit(
         session_id=session_id,
         user_id=user["user_id"],
         agent_name="safety_ehs_agent",
-        tool_name="search_sop_documents",
+        tool_name="search_sop_and_drona_lake",
         system_name="sharepoint_sop_rag_mcp",
-        latency_ms=85,
-        summary=f"Retrieved {sop['sop_id']} ({sop['title']}) • visual_attached={has_visual}",
+        latency_ms=64,
+        summary=f"Retrieved {sop['sop_id']} + {len(drona_hits)} DRONA precedents from 1.2M-row lake • visual={has_visual}",
     )
 
+    if is_fire:
+        visual_ctx = {
+            "show_visual_actions": True,
+            "machine_name": "Industrial Fire Extinguisher (PASS Method)",
+            "target_label": "PULL PIN • AIM BASE • SQUEEZE • SWEEP",
+            "action_verb": "press",
+            "sop_reference": "VED-SOP-FIRE-01",
+        }
+        if is_huge_fire:
+            proposed_ticket = {
+                "title": "CRITICAL: Large Uncontrolled Fire — Immediate Evacuation Triggered",
+                "summary": f"Worker {user['full_name']} reported a large/spreading fire: '{message}'. Immediate evacuation to nearest Assembly Point ordered. Fire tender & Shift Supervisor/Manager wake-up alert dispatched.",
+                "asset_id": asset_id,
+                "severity": "CRITICAL",
+                "sop_reference": "VED-SOP-FIRE-02",
+                "photo_url": photo_url,
+                "ticket_type": "SAP_EHS_EMERGENCY",
+                "queue_name": "Site Emergency Fire & Manager Alert Queue",
+            }
+            reply_text = (
+                "### ⛔ EVACUATE IMMEDIATELY — DO NOT ATTEMPT TO FIGHT THIS FIRE\n\n"
+                "This fire is too large for a single extinguisher. **Run to the nearest Emergency Assembly Point (Gate 2) upwind right now.**\n\n"
+                "1. **PULL the nearest red Manual Call Point (MCP) Fire Alarm** on your way out and shout to alert nearby workers.\n"
+                "2. **Do NOT use elevators, do NOT turn back for tools**, stay low below smoke, and move upwind.\n"
+                "3. **Tap Approve & Escalate CRITICAL Alert below** — this will immediately flash a **RED EMERGENCY POP-UP** on your Shift Supervisor & Manager's device (even during night shift)."
+            )
+            meta = {
+                "severity": "CRITICAL",
+                "safety_gate_blocked": True,
+                "active_skill": "fire-evacuation-emergency",
+                "show_visual_actions": True,
+                "visual_context": visual_ctx,
+                "training_video": training_video,
+                "proposed_ticket": proposed_ticket,
+                "needs_visual_verification": not has_visual,
+                "total_latency_ms": int((time.perf_counter() - t0) * 1000),
+            }
+            append_chat_message(session_id, user["user_id"], "assistant", reply_text, language=lang, intent="fire_evacuation", metadata=meta)
+            return {"reply": reply_text, "language": lang, "intent": "fire_evacuation", **meta}
+
+        prompt = (
+            f"You are Vedanta Intelligence (VI), an expert mining & smelter fire safety AI.\n"
+            f"Worker: {user['full_name']} ({user['role']}) at {user['site_name']}. Reply strictly in {lang}.\n"
+            f"Worker message: \"{message}\" (visual_attached={has_visual}, photo_label='{photo_label}').\n"
+            "Follow this EXACT fire response protocol:\n"
+            "1) **FIRST**: Tell them to **PULL the nearest Manual Call Point (MCP) Fire Alarm** immediately and alert nearby crew!\n"
+            "2) **PROBE & VISUAL CHECK**: Ask what type of fire (electrical panel, hydraulic oil, combustible metal/aluminium/zinc, or general) and exact location, and ask them to **upload a photo or turn on Live Video** so you can verify size. Explicitly warn: if it is larger than a waste bin or spreading fast, **EVACUATE IMMEDIATELY** (do not fight it) and raise a CRITICAL escalation alert!\n"
+            "3) **EXTINGUISHER SELECTION CHART**: Give a crisp 4-bullet guide on choosing the right extinguisher:\n"
+            "   - **CO2 (Black Band)** -> Live Electrical Panels / Switchgear (never water!)\n"
+            "   - **Foam / ABC Dry Powder** -> Hydraulic Oil / Fuel Fires\n"
+            "   - **Class D Dry Powder ONLY** -> Aluminium / Zinc / Magnesium Metal Fires (NEVER water — explosion risk!)\n"
+            "   - **How to open & operate (P.A.S.S.)**: Pull pin, Aim low at base (2–3m upwind), Squeeze lever, Sweep side-to-side.\n"
+            "4) Tell them they can watch the **YouTube Fire Extinguisher PASS & Class Comparison Videos**, inspect the **3-View CAD Blueprint**, or rotate the **Interactive 3D Extinguisher** right below."
+        )
+        reply_text, mode, _ = _call_live_gemini_chat(prompt, enable_web_search=False)
+        if not reply_text:
+            reply_text = (
+                "### 🚨 STEP 1: PULL THE FIRE ALARM FIRST\n"
+                "Pull the nearest red **Manual Call Point (MCP) Fire Alarm** and alert workers nearby.\n\n"
+                "**Can you share a photo or turn on Live Video** and tell me **what is burning** and **where**?\n"
+                "- **If the fire is large, spreading, or producing heavy smoke:** **EVACUATE IMMEDIATELY** to Assembly Gate 2 and tap **Approve & Send CRITICAL Alert** below to wake up the Shift Supervisor & Manager!\n\n"
+                "### 🧯 Choosing the Right Extinguisher & P.A.S.S. Method (Small Incipient Fire Only)\n"
+                "- **Electrical Panels / Crushers:** **CO2 (Black Band)** — never water.\n"
+                "- **Hydraulic Oil / Diesel:** **Foam or ABC Dry Powder** — never water jet.\n"
+                "- **Aluminium / Zinc Metal Fire:** **Class D Dry Powder ONLY** — strictly **ZERO water** (explosion hazard).\n"
+                "- **Open & Use (P.A.S.S.):** **P**ull the ring pin → **A**im low at base → **S**queeze lever → **S**weep side-to-side.\n\n"
+                "Watch the **YouTube PASS & Extinguisher Types videos** or open the **3D Extinguisher / Blueprint** right below."
+            )
+            mode = "fire_triage_grounded"
+
+        proposed_ticket = {
+            "title": "CRITICAL: Fire Hazard Alert — Supervisor & Fire Crew Escalation",
+            "summary": f"Worker {user['full_name']} reported fire hazard: '{message}'. Alarm & extinguisher/evacuation protocol triggered per VED-SOP-FIRE-01.",
+            "asset_id": asset_id,
+            "severity": "CRITICAL",
+            "sop_reference": "VED-SOP-FIRE-01",
+            "photo_url": photo_url,
+            "ticket_type": "SAP_EHS_EMERGENCY",
+            "queue_name": "Site Emergency Fire & Manager Alert Queue",
+        }
+        fire_sop = {
+            "sop_id": "VED-SOP-FIRE-01",
+            "title": "Fire Alarm, Extinguisher Selection & Evacuation Gate",
+            "steps": [
+                "Pull nearest red Manual Call Point (MCP) Fire Alarm & warn crew",
+                "Verify fire size & class (if large/spreading -> EVACUATE IMMEDIATELY)",
+                "Select correct extinguisher (CO2 Electrical / Foam Oil / Class D Metal)",
+                "Execute P.A.S.S. from 2-3m upwind (Pull pin, Aim base, Squeeze, Sweep)",
+            ],
+        }
+        meta = {
+            "severity": "CRITICAL",
+            "sop": fire_sop,
+            "safety_gate_blocked": True,
+            "active_skill": "fire-extinguisher-pass-gate",
+            "show_visual_actions": True,
+            "visual_context": visual_ctx,
+            "training_video": training_video,
+            "proposed_ticket": proposed_ticket,
+            "needs_visual_verification": not has_visual,
+            "analysis_mode": mode,
+            "total_latency_ms": int((time.perf_counter() - t0) * 1000),
+        }
+        append_chat_message(session_id, user["user_id"], "assistant", reply_text, language=lang, intent="fire_hazard", metadata=meta)
+        return {"reply": reply_text, "language": lang, "intent": "fire_hazard", **meta}
+
     if not has_visual:
-        # INTELLIGENT NO-PHOTO TRIAGE via Live Gemini 3.8 Flash (NEVER fabricate Belt #4 or 112 bar!)
+        # INTELLIGENT NO-PHOTO SPILL TRIAGE via Live Gemini 3.8 Flash (NEVER fabricate Belt #4 or 112 bar!)
+        # ALSO provides real YouTube video + 3-View CAD Blueprint + Interactive 3D Yellow Boom Guide!
+        visual_ctx = {
+            "show_visual_actions": True,
+            "machine_name": "Oleophilic Oil Spill Containment Kit (Yellow Absorbent Boom)" if not is_acid else "Chemical & Acid Spill HazMat Zone",
+            "target_label": "YELLOW ABSORBENT BOOM RING & SUMP MAT",
+            "action_verb": "cordon",
+            "sop_reference": "VED-SOP-HSE-014",
+        }
         prompt = (
             f"You are Vedanta Intelligence (VI), an intelligent, safety-first field assistant for Vedanta mining operations.\n"
             f"Worker: {user['full_name']} ({user['role']}) at {user['site_name']}.\n"
@@ -222,35 +344,36 @@ async def _run_safety_ehs_workflow(
             "IMPORTANT: The worker has NOT uploaded a photo or turned on Live Video yet!\n"
             "1) NEVER invent or assume details they did not say (do NOT mention Conveyor Belt #4 or fake SCADA numbers).\n"
             "2) Give 2-3 immediate, universal safe first precautions first (keep a safe distance, stay upwind, keep sparks/ignition away, and NEVER wash down an unknown spill with water).\n"
-            "3) Explicitly ask them to **upload a photo or toggle Live Video ON** so you can visually verify what substance or hazard it is — clearly explain why: for example, a hydraulic oil spill can be contained with oleophilic absorbent booms/pads (never water), whereas an acid/chemical spill requires immediate evacuation and HazMat response (workers must NOT attempt cleanup), and a metal/electrical fire requires Class D/CO2.\n"
-            "4) Ask 1-2 brief clarifying questions (exact location/zone, approximate size, any odor/fumes or injuries).\n"
+            "3) Explicitly ask them to **upload a photo or toggle Live Video ON** so you can visually verify what substance it is — clearly explain why: for example, a hydraulic oil spill can be contained using the **yellow oleophilic absorbent boom sock & white pads** (never water), whereas an **acid/caustic chemical spill** requires immediate evacuation and HazMat response (workers must NOT attempt cleanup).\n"
+            "4) Mention that they can watch the **YouTube Oil Spill Kit Training Video** or open the **Blueprint / Interactive 3D Boom Layout** below to see exactly how to lay the yellow absorbent boom around a spill and block the sump drain.\n"
             "Keep your reply crisp, well-structured, and easy for a frontline worker to read in 5 seconds."
         )
         reply_text, mode, _ = _call_live_gemini_chat(prompt, enable_web_search=False)
         if not reply_text:
             reply_text = (
                 "**Stay safe first — do not touch or wash down the spill with water.**\n\n"
-                "1. **Keep a safe distance (at least 5 m)**, stay upwind, and keep all sparks, flames, or mobile chargers away.\n"
+                "1. **Keep a safe distance (at least 5 m)**, stay upwind, and keep all sparks or hot work away.\n"
                 "2. **Please upload a photo or turn on Live Video** so I can visually inspect the spill and confirm what it is.\n\n"
                 "**Why visual verification matters:**\n"
-                "- **Hydraulic / Lube Oil Spill:** Can usually be contained with oleophilic absorbent booms & pads (never wash into dewatering sumps).\n"
-                "- **Acid / Chemical Spill:** Do **NOT** attempt cleanup — evacuate immediately and trigger HazMat / EHS emergency response.\n"
-                "- **Metal / Electrical Fire:** Never use water — requires Class D dry powder / CO2.\n\n"
-                "Where exactly on site are you located, and do you notice any fumes, smoke, or active leaking?"
+                "- **Hydraulic / Lube Oil Spill:** Contain with the **yellow oleophilic absorbent boom ring**, seal the nearest dewatering sump drain, and apply white absorbent pads (never wash down with water!).\n"
+                "- **Acid / Caustic Spill:** Do **NOT** attempt cleanup — evacuate 20m upwind immediately and alert HazMat / EHS Emergency.\n\n"
+                "Watch the **YouTube Oil Spill Kit video** or tap **Blueprint Animation / Interactive 3D** below to see how to deploy the yellow boom."
             )
             mode = "safety_triage_fallback"
 
         meta = {
-            "severity": "ADVISORY",
+            "severity": "HIGH" if is_acid else "ADVISORY",
             "needs_visual_verification": True,
-            "show_visual_actions": False,
+            "show_visual_actions": True,
+            "visual_context": visual_ctx,
+            "training_video": training_video,
             "analysis_mode": mode,
             "total_latency_ms": int((time.perf_counter() - t0) * 1000),
         }
         append_chat_message(session_id, user["user_id"], "assistant", reply_text, language=lang, intent="hazard_triage", metadata=meta)
         return {"reply": reply_text, "language": lang, "intent": "hazard_triage", **meta}
 
-    # Visual photo IS attached -> run grounded SOP + SCADA + Training Video + Human-in-the-Loop Ticket workflow
+    # Visual photo IS attached -> run grounded SOP + SCADA + Playable YouTube Video + 3D/Blueprint + Human-in-the-Loop Ticket workflow
     telemetry = connectors.get_live_equipment_telemetry(asset_id)
     await trace_bus.emit(
         session_id=session_id,
@@ -263,34 +386,37 @@ async def _run_safety_ehs_workflow(
     )
 
     proposed_ticket = {
-        "title": "Class-B Hydraulic Oil Spill Detected — Visual Verified",
+        "title": "CRITICAL: Acid / Chemical Spill — Immediate HazMat Required" if is_acid else "HIGH: Hydraulic Oil Spill Detected — Visual Verified",
         "summary": f"Field worker reported with photo ({photo_label}): '{message}'. SCADA confirmed hydraulic pressure drop to {telemetry['hydraulic_pressure_bar']} bar. Guided per {sop['sop_id']}.",
         "asset_id": asset_id,
-        "severity": "HIGH",
-        "sop_reference": sop["sop_id"],
+        "severity": "CRITICAL" if is_acid else "HIGH",
+        "sop_reference": "VED-SOP-CHEM-09" if is_acid else sop["sop_id"],
         "photo_url": photo_url,
-    }
-    training_video = {
-        "video_id": "VED-TRN-HSE-014",
-        "title": "Class-B Hydraulic Oil Spill Containment & 5m Cordon Drill",
-        "duration": "2:15",
-        "source": "Vedanta HSE LMS / SharePoint Training Portal",
-        "embed_url": "",
-        "chapters": [
-            "0:00 — 5m Safety Cordon & Ignition Check",
-            "0:42 — Isolating Upstream Hydraulic Valve",
-            "1:25 — Deploying Oleophilic Absorbent Booms & Pads (Never Water!)",
-            "1:55 — Hazardous Waste Bagging & Area Clearance",
-        ],
+        "ticket_type": "SAP_EHS_EMERGENCY" if is_acid else "SAP_EHS",
+        "queue_name": "HazMat & Shift Supervisor Red Alert Queue" if is_acid else "SAP EHS & Shift Supervisor Alert Queue",
     }
 
-    reply_text = _localize_safety_reply(lang, sop["sop_id"], telemetry["hydraulic_pressure_bar"])
+    visual_ctx = {
+        "show_visual_actions": True,
+        "machine_name": "Oleophilic Oil Spill Containment Kit (Yellow Absorbent Boom)",
+        "target_label": "YELLOW ABSORBENT BOOM RING & SUMP MAT",
+        "action_verb": "cordon",
+        "sop_reference": sop["sop_id"],
+    }
+
+    reply_text = (
+        "### ⛔ CORROSIVE ACID / CHEMICAL SPILL — EVACUATE 20m UPWIND IMMEDIATELY\n"
+        "Do **NOT** touch or attempt to mop this chemical spill. Pull the nearest emergency alarm, evacuate upwind, and tap **Approve & Send CRITICAL Alert** below to wake up your Shift Supervisor & HazMat crew immediately."
+        if is_acid
+        else _localize_safety_reply(lang, sop["sop_id"], telemetry["hydraulic_pressure_bar"])
+    )
     meta = {
-        "severity": "HIGH",
+        "severity": "CRITICAL" if is_acid else "HIGH",
         "sop": sop,
         "safety_gate_blocked": True,
-        "active_skill": "hydraulic-oil-spill-gate",
-        "show_visual_actions": False,
+        "active_skill": "acid-spill-hazmat-gate" if is_acid else "hydraulic-oil-spill-gate",
+        "show_visual_actions": True,
+        "visual_context": visual_ctx,
         "training_video": training_video,
         "proposed_ticket": proposed_ticket,
         "telemetry": telemetry,
@@ -432,6 +558,8 @@ async def confirm_and_log_ticket_turn(
         summary=f"Human-approved {ticket_type} Ticket {ticket['ticket_id']} -> {queue_name}",
     )
     comms = connectors.dispatch_email_report(ticket)
+    if severity.upper() in ("CRITICAL", "HIGH"):
+        await trace_bus.broadcast_emergency_alert(ticket)
     await trace_bus.emit(
         session_id=session_id,
         user_id=user["user_id"],
@@ -514,6 +642,38 @@ def _infer_machine_visual_context(message: str, corpus_hits: list[dict[str, Any]
             "target_label": "HAPS TRIGGER & LATCH" if verb != "valve" else "AIR INLET & WHIP-CHECK",
             "action_verb": verb,
             "sop_reference": "VED-SOP-BRK-280",
+        }
+    if any(k in low for k in ("fire", "extinguisher", "pass", "flame", "class d", "co2")):
+        return {
+            "show_visual_actions": True,
+            "machine_name": "Industrial Fire Extinguisher (PASS Method)",
+            "target_label": "PULL PIN • AIM BASE • SQUEEZE • SWEEP",
+            "action_verb": "press",
+            "sop_reference": "VED-SOP-FIRE-01",
+        }
+    if any(k in low for k in ("boom", "yellow rope", "spill kit", "absorbent", "oil spill")):
+        return {
+            "show_visual_actions": True,
+            "machine_name": "Oleophilic Oil Spill Containment Kit (Yellow Absorbent Boom)",
+            "target_label": "YELLOW ABSORBENT BOOM RING & SUMP MAT",
+            "action_verb": "cordon",
+            "sop_reference": "VED-SOP-HSE-014",
+        }
+    if any(k in low for k in ("lamp", "torch", "helmet", "harness", "ppe", "gas detector", "cap lamp", "safety equipment")):
+        return {
+            "show_visual_actions": True,
+            "machine_name": "Underground Miner Helmet, LED Cap Lamp & 4-Gas Detector",
+            "target_label": "CAP LAMP BEAM SWITCH & 4-GAS SENSOR",
+            "action_verb": "press",
+            "sop_reference": "VED-SOP-UG-08",
+        }
+    if any(k in low for k in ("loto", "lockout", "padlock", "interlock", "crusher")):
+        return {
+            "show_visual_actions": True,
+            "machine_name": "Crusher Control Panel & LOTO Isolation Kit",
+            "target_label": "YELLOW INTERLOCK LEVER & RED PADLOCK",
+            "action_verb": "twist",
+            "sop_reference": "VED-SOP-LOTO-01",
         }
     if any(k in low for k in ("chainsaw", "chain saw", "stihl", "ms 382", "ms382", "quickstop", "guide bar", "choke", "kickback")):
         verb = "twist" if any(k in low for k in ("tension", "lever", "choke", "master control", "nut")) else "press"
@@ -699,6 +859,7 @@ async def _run_general_ai_assistant_workflow(
         else ""
     )
 
+    training_video = polished_tools_3d.get_training_video_for_topic(low_msg)
     meta = {
         "severity": "ADVISORY",
         "analysis_mode": model_mode,
@@ -706,6 +867,7 @@ async def _run_general_ai_assistant_workflow(
         "sources": sources_used,
         "sop": first_aid_sop,
         "proposed_ticket": proposed_ticket,
+        "training_video": training_video,
         "show_visual_actions": visual_ctx.get("show_visual_actions", False),
         "visual_context": visual_ctx,
         "total_latency_ms": int((time.perf_counter() - t0) * 1000),

@@ -146,6 +146,17 @@ export const api = {
   getTraces: () =>
     apiFetch<{ traces: TraceEvent[]; call_counts: Record<string, number>; last_latency_ms: Record<string, number> }>('/api/traces'),
 
+  getActiveAlerts: () =>
+    apiFetch<{ role: string; count: number; alerts: any[] }>('/api/alerts/active'),
+
+  actOnTicket: (ticketId: string, status: string, actionNote = '') =>
+    apiFetch<{ ticket: any }>(`/api/tickets/${encodeURIComponent(ticketId)}/action`, {
+      method: 'POST',
+      body: JSON.stringify({ status, action_note: actionNote }),
+    }),
+
+  getLakeStats: () => apiFetch<any>('/api/lake/stats'),
+
   resetDemo: () => apiFetch<{ status: string }>('/api/reset', { method: 'POST' }),
 
   getGeoSites: () => apiFetch<{ sites: MineSite[] }>('/api/geo/sites'),

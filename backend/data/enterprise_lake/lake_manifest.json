@@ -1,0 +1,30 @@
+{
+  "total_rows": 1204000,
+  "db_size_mb": 157.11,
+  "tables": {
+    "workforce_roster": 104000,
+    "scada_telemetry": 1000000,
+    "hazard_incidents_drona": 50000,
+    "tools_and_ppe_inventory": 50000
+  },
+  "workforce_split": {
+    "permanent": 12000,
+    "contractual": 92000,
+    "contractual_pct": 88.5
+  },
+  "pdfs": [
+    "VED-SOP-FIRE-01_Fire_Extinguisher_Selection_and_PASS.pdf",
+    "VED-SOP-HSE-014_Oil_Spill_Boom_vs_Acid_Spill_Response.pdf",
+    "VED-SOP-UG-08_Miner_Cap_Lamp_Torch_and_PPE_Standard.pdf",
+    "VED-SOP-LOTO-01_One_Man_One_Lock_Crusher_Isolation.pdf",
+    "VED-SOP-BRK-280_Atlas_Copco_TEX_280PE_Field_Guide.pdf"
+  ],
+  "polished_tools": [
+    "Atlas Copco TEX 280PE",
+    "Fire Extinguisher Suite (ABC / CO2 / Class D)",
+    "Oleophilic Oil Spill Containment Kit (240L)",
+    "Cordless LED Miner Cap Lamp + 4-Gas Detector",
+    "One-Man-One-Lock LOTO Isolation Kit"
+  ],
+  "generation_seconds": 7.94
+}

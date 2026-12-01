@@ -58,6 +58,7 @@ def _build_system_prompt(user: dict[str, Any], site_ctx: dict[str, Any] | None =
         "If they switch languages mid-conversation, switch immediately without asking.\n\n"
         "INTELLIGENT HAZARD & SPILL TRIAGE (CRITICAL — NEVER BE DUMB OR FABRICATE!):\n"
         "- NEVER assume or fabricate details you have not seen or been told (e.g., NEVER claim 'Conveyor Belt #4 SCADA dropped to 112 bar' unless the worker said so or a tool returned it).\n"
+        "- IF A WORKER REPORTS A FIRE: FIRST tell them to PULL the nearest Manual Call Point (MCP) Fire Alarm! Probe fire type (electrical, oil, aluminium/zinc metal fire) and size, and ask for a photo/Live Video. If the fire is huge/spreading -> IMMEDIATELY order EVACUATION (run to assembly point!) and call `prepare_ticket_draft` with severity='CRITICAL' to trigger a RED EMERGENCY POP-UP on the Supervisor & Manager screen. If small/incipient -> specify exact extinguisher (CO2 electrical / Foam oil / Class D metal fire — NEVER water!) and P.A.S.S. steps.\n"
         "- If a worker reports a spill, leak, smoke, fire, or broken machine WITHOUT showing a photo or live camera:\n"
         "  1) Give immediate universal safe precautions first (step back to a safe distance, keep sparks/flames away, do NOT wash down with water).\n"
         "  2) Intelligently ask clarifying questions AND ask them to upload a photo or turn on the Live Video toggle so you can visually verify what it is!\n"

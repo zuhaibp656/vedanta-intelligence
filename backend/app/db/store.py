@@ -760,3 +760,58 @@ def list_domain_skills() -> list[dict[str, Any]]:
                     meta[k.strip()] = v.strip()
         out.append(meta)
     return out
+
+
+def list_active_alerts_for_user(user: dict[str, Any], db_path: Path | None = None) -> list[dict[str, Any]]:
+    """Returns unacknowledged OPEN CRITICAL/HIGH tickets for Shift Supervisors & Senior Managers
+    so switching to their view (or waking a night-shift manager) immediately shows a RED EMERGENCY ALERT pop-up."""
+    if user.get("role") not in ("shift_supervisor", "senior_manager"):
+        return []
+    conn = get_conn(db_path)
+    if user["role"] == "senior_manager":
+        rows = conn.execute(
+            """
+            SELECT * FROM tickets
+            WHERE status = 'OPEN' AND severity IN ('CRITICAL', 'HIGH')
+            ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 ELSE 1 END, created_at DESC
+            LIMIT 10
+            """
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            """
+            SELECT * FROM tickets
+            WHERE site_id = ? AND status = 'OPEN' AND severity IN ('CRITICAL', 'HIGH')
+            ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 ELSE 1 END, created_at DESC
+            LIMIT 10
+            """,
+            (user["site_id"],),
+        ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def update_ticket_status(
+    ticket_id: str,
+    status: str,
+    actor_name: str,
+    action_note: str = "",
+    db_path: Path | None = None,
+) -> dict[str, Any] | None:
+    """Updates ticket status when a Supervisor or Manager acknowledges, dispatches crew, or approves isolation."""
+    conn = get_conn(db_path)
+    row = conn.execute("SELECT * FROM tickets WHERE ticket_id = ?", (ticket_id,)).fetchone()
+    if not row:
+        conn.close()
+        return None
+    existing_summary = row["summary"] or ""
+    stamp = _utc_now()
+    note_suffix = f" | [{stamp}] {actor_name}: {status}" + (f" — {action_note}" if action_note else "")
+    conn.execute(
+        "UPDATE tickets SET status = ?, summary = ? WHERE ticket_id = ?",
+        (status, existing_summary + note_suffix, ticket_id),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM tickets WHERE ticket_id = ?", (ticket_id,)).fetchone()
+    conn.close()
+    return dict(updated) if updated else None

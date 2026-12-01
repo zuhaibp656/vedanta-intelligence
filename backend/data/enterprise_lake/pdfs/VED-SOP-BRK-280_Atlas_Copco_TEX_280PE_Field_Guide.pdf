@@ -1,0 +1,89 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1332 >>
+stream
+BT
+48 760 Td
+/F2 16 Tf
+(VEDANTA INTELLIGENCE \(VI\) ? ATLAS COPCO TEX 280PE JACKHAMMER MANUAL) Tj
+0 -21 Td
+/F1 10 Tf
+(Document ID: VED-SOP-BRK-280 | Level-1 Field Checks vs. Workshop Escalation) Tj
+0 -15 Td
+/F1 9 Tf
+(======================================================================================) Tj
+0 -14 Td
+/F2 12 Tf
+() Tj
+0 -17 Td
+/F2 12 Tf
+(1. ALLOWED LEVEL-1 FIELD CHECKS \(FRONTLINE WORKERS\)) Tj
+0 -17 Td
+/F1 10 Tf
+(- Confirm compressed-air manifold pressure is 5.5 to 6.5 bar and whip-check safety) Tj
+0 -15 Td
+/F1 10 Tf
+(  cable is locked across claw coupling.) Tj
+0 -15 Td
+/F1 10 Tf
+(- Drain water trap / separator to prevent exhaust port icing during humid or monsoon) Tj
+0 -15 Td
+/F1 10 Tf
+(  shifts.) Tj
+0 -15 Td
+/F1 10 Tf
+(- Verify inline pneumatic lubricator has ISO VG 32/46 pneumatic tool oil and check) Tj
+0 -15 Td
+/F1 10 Tf
+(  chisel shank retainer latch.) Tj
+0 -15 Td
+/F2 12 Tf
+() Tj
+0 -17 Td
+/F2 12 Tf
+(2. WORKSHOP-ONLY BOUNDARY \(AUTO-TICKET TO SAP PM\)) Tj
+0 -17 Td
+/F1 10 Tf
+(- Frontline workers must NEVER open internal cylinder barrels, pistons, valve) Tj
+0 -15 Td
+/F1 10 Tf
+(  chests, or HAPS springs on site.) Tj
+0 -15 Td
+/F1 10 Tf
+(- If weak impact blows persist after Level-1 air/oil checks, approve the pre-filled) Tj
+0 -15 Td
+/F1 10 Tf
+(  SAP PM Workshop Repair Request in VI.) Tj
+0 -15 Td
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1780
+%%EOF
